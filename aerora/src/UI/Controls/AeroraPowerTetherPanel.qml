@@ -56,7 +56,12 @@ Rectangle {
 
     /// The dual-power configuration service, or null. Null is normal: a vehicle that is not this
     /// firmware has none, and the panel hides rather than showing a column of unknowns.
-    required property var dualPower
+    ///
+    /// Defaulted rather than `required`, matching `AeroraLinkStatePanel` and
+    /// `AeroraMissionProgressPanel`. A `required` property makes the document un-instantiable
+    /// without it, and the foundation suite creates every module document straight out of the
+    /// resource to check it loads - so `required` turns "loads cleanly" into a creation failure.
+    property var dualPower: null
 
     objectName: "aeroraPowerTetherPanel"
 

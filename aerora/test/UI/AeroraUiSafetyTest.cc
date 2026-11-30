@@ -9,6 +9,7 @@
 #include <QtCore/QSet>
 #include <QtCore/QStringList>
 
+#include "AeroraDualPowerConfiguration.h"
 #include "AeroraFreshness.h"
 #include "AeroraMissionObserver.h"
 #include "AeroraPayloadModel.h"
@@ -69,6 +70,11 @@ const QList<const QMetaObject *> &auditedTypes()
         // cannot find it and listing it here is the only thing that audits it. Arrived with
         // SCR-SHL-04.
         &AeroraProvenance::staticMetaObject,
+        // Reachable from the root through AeroraUi.dualPower, so the walk does find it - listed
+        // because the walk finding an unlisted type is exactly what this suite fails on. Arrived
+        // with SCR-LIV-04. It reads three flight-controller parameters and writes none, so it has
+        // no writable property and no invokable, which is what the audit below asserts.
+        &AeroraDualPowerConfiguration::staticMetaObject,
     };
     return types;
 }
