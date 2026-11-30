@@ -7,6 +7,7 @@
 
 #include "AeroraVehicleServices.h"
 
+class AeroraDualPowerConfiguration;
 class AeroraMissionObserver;
 class AeroraPayloadModel;
 class AeroraPowerModel;
@@ -88,6 +89,7 @@ class AeroraVehicleUiContext : public QObject
     QML_NAMED_ELEMENT(AeroraUi)
     QML_SINGLETON
 
+    Q_MOC_INCLUDE("AeroraDualPowerConfiguration.h")
     Q_MOC_INCLUDE("AeroraMissionObserver.h")
     Q_MOC_INCLUDE("AeroraPayloadModel.h")
     Q_MOC_INCLUDE("AeroraPowerModel.h")
@@ -100,6 +102,7 @@ class AeroraVehicleUiContext : public QObject
     Q_PROPERTY(AeroraVehicleCapabilities *capabilities READ capabilities NOTIFY servicesChanged)
     Q_PROPERTY(AeroraPayloadModel *payload READ payload NOTIFY servicesChanged)
     Q_PROPERTY(AeroraPowerModel *power READ power NOTIFY servicesChanged)
+    Q_PROPERTY(AeroraDualPowerConfiguration* dualPower READ dualPower NOTIFY servicesChanged)
     Q_PROPERTY(AeroraMissionObserver *mission READ mission NOTIFY servicesChanged)
 
     Q_PROPERTY(AeroraVehicleServices::Classification classification READ classification NOTIFY classificationChanged)
@@ -127,6 +130,12 @@ public:
 
     /// The active vehicle's power observation model, or nullptr. The model has no outbound path.
     [[nodiscard]] AeroraPowerModel *power() const;
+
+    /// What the aircraft is **configured** for on a dual-power airframe, or null when no vehicle is
+    /// attached. Distinct from power(), which carries what the vehicle reports - on this airframe
+    /// the reported tether items have no producer while the configuration is readable, so a screen
+    /// needs both and must not read either as the other.
+    [[nodiscard]] AeroraDualPowerConfiguration* dualPower() const;
 
     /// The active vehicle's mission observer, or nullptr. The observer has no command API.
     [[nodiscard]] AeroraMissionObserver *mission() const;

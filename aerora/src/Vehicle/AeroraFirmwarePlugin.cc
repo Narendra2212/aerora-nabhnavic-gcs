@@ -3,6 +3,7 @@
 #include <QtCore/QString>
 
 #include "AeroraAutoPilotPlugin.h"
+#include "AeroraDualPowerConfiguration.h"
 #include "AeroraFirmwareClaim.h"
 #include "AeroraMissionBridge.h"
 #include "AeroraPayloadModel.h"
@@ -164,6 +165,13 @@ void AeroraFirmwarePlugin::attachDomainServices(AeroraVehicleServices *services)
     // no MissionManager to observe and no vehicle to register fact groups on - a legitimate
     // absence rather than a failure.
     if (Vehicle *const vehicle = services->vehicle()) {
+        // Configuration rather than reported state, so it reads parameters and needs the vehicle
+        // the other two models do not. Attached here instead of beside AeroraPowerModel for that
+        // reason alone; on the test path there is no vehicle and every reading stays unknown, which
+        // is the correct state rather than a gap.
+        (void) attachOrDelete(services, AeroraDualPowerConfiguration::kServiceName,
+                              new AeroraDualPowerConfiguration(vehicle));
+
         // The bridge attaches its own observer under its own service name and parents itself to
         // that observer, so nothing here owns it.
         (void) AeroraMissionBridge::attachTo(vehicle);

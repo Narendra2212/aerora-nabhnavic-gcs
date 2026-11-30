@@ -2467,6 +2467,12 @@
       "reason": "an enumerator of the overlay's own state model, which is Verified_Infrastructure rather than a value a Gate settles"
     },
     {
+      "symbol": "AeroraDualPowerConfiguration::kServiceName",
+      "kind": "registryKey",
+      "gate": "none",
+      "reason": "a service-registry or lookup key owned by the module that publishes it, never sent, parsed or matched against a MAVLink field"
+    },
+    {
       "symbol": "AeroraDualPowerConfiguration::kTetheredPowerParameter",
       "kind": "registryKey",
       "gate": "none",

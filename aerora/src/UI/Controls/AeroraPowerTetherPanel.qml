@@ -1,0 +1,188 @@
+pragma ComponentBehavior: Bound
+
+import QtQuick
+import QtQuick.Layouts
+
+import QGroundControl
+import QGroundControl.Controls
+
+/// `SCR-LIV-04` - what the aircraft is configured for on a dual-power airframe, and whether the
+/// configuration is coherent.
+///
+/// Design record: 05-product-completion/16-dual-power-tether-and-battery-contract.md. `P7-PWR-006`
+/// recorded this panel as blocked on an undefined tether item set; the item set is now defined, and
+/// it is defined by the aircraft rather than by the station - two flash parameters and their
+/// consequence.
+///
+/// \section notagauge Why this is a configuration panel and not a tether gauge
+///
+/// The obvious shape for a tether panel is a live reading: voltage, current, continuity. **None of
+/// that exists on this airframe.** The 800 V supply terminates at the onboard DC-DC converter and
+/// never reaches the flight controller, which has no sensing on it (design §4.1), and the
+/// controller's outbound set carries no tether message or field at all (design §3). So
+/// `AeroraUi.power`'s tether attachment and supply items are never-observed and nothing here reads
+/// them.
+///
+/// What the aircraft can be asked is how it is **configured**, through
+/// `AeroraUi.dualPower`. That is a weaker statement than a live reading and it is the true one, so
+/// every row below is labelled as configuration rather than as state.
+///
+/// \section interlock The row this panel exists for
+///
+/// There is no single tethered setting. `BAT_TETHERED` selects tether power and disables the
+/// battery failsafe; `TETHER_MODE` clamps the geofence to the tether length. They are independent,
+/// both set by hand while disarmed, and nothing on the aircraft enforces their agreement. The
+/// dangerous disagreement is tether power with an untethered fence: the energy failsafe is disarmed
+/// while the fence still permits flight beyond tether length.
+///
+/// Before this panel that disagreement was invisible, because nothing read either parameter.
+///
+/// \section reserve Why the reserve row can only report an unknown
+///
+/// The battery is carried for safe landing, and the two sources are diode-OR'd, so failover is
+/// passive, automatic and unreported. But tether power disables the battery sensor, so while the
+/// battery is serving as a reserve its charge is not tracked (design §4.4). This panel therefore
+/// states that the reserve is not tracked instead of showing a last-known figure, which would read
+/// as a live reserve. Whether flight may proceed on that basis is a product judgement recorded in
+/// design §7; the station reports the unknown either way.
+///
+/// \section readonly Read-only
+///
+/// Nothing here writes a parameter, corrects the interlock or sends anything to the aircraft. The
+/// station cannot know which of the two parameters is the mistaken one, and the aircraft accepts a
+/// parameter write only while disarmed.
+Rectangle {
+    id: root
+
+    /// The dual-power configuration service, or null. Null is normal: a vehicle that is not this
+    /// firmware has none, and the panel hides rather than showing a column of unknowns.
+    required property var dualPower
+
+    objectName: "aeroraPowerTetherPanel"
+
+    implicitHeight: panelColumn.implicitHeight + (_padding * 2)
+    color: qgcPal.window
+    opacity: 0.85
+    radius: ScreenTools.defaultFontPixelWidth * 0.5
+    visible: !!root.dualPower
+
+    readonly property real _padding: ScreenTools.defaultFontPixelWidth
+
+    /// True only when the aircraft is known to be on tether power. Never derived from the fence
+    /// mode, which is a different parameter with a different meaning.
+    readonly property bool _tethered: !!root.dualPower && root.dualPower.powerSourceKnown
+                                      && root.dualPower.tetherPowerConfigured
+
+    /// The interlock disagreement. Requires both parameters to have been read: with nothing read
+    /// both default to false and a raw comparison would report agreement.
+    readonly property bool _interlockBroken: !!root.dualPower && root.dualPower.interlockKnown
+                                             && !root.dualPower.interlockConsistent
+
+    QGCPalette {
+        id: qgcPal
+        colorGroupEnabled: root.enabled
+    }
+
+    ColumnLayout {
+        id: panelColumn
+
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: parent.top
+        anchors.margins: root._padding
+        spacing: ScreenTools.defaultFontPixelHeight * 0.25
+
+        QGCLabel {
+            text: qsTr("Power configuration")
+            font.bold: true
+            font.pointSize: ScreenTools.smallFontPointSize
+        }
+
+        // ------------------------------------------------------------------ Configured source
+
+        AeroraOverlayValueRow {
+            Layout.fillWidth: true
+            label: qsTr("Configured source")
+            unknown: !root.dualPower || !root.dualPower.powerSourceKnown
+            valueText: root._tethered ? qsTr("Tether") : qsTr("Battery")
+        }
+
+        // ------------------------------------------------------------------ The reserve
+
+        AeroraOverlayValueRow {
+            Layout.fillWidth: true
+            label: qsTr("Landing reserve")
+            // Unknown and cautioned together while tethered: this is the state in which the
+            // aircraft is relying on a reserve nobody is measuring.
+            unknown: !root.dualPower || root.dualPower.reserveCapacityUnknown
+            caution: root._tethered
+            valueText: qsTr("Tracked")
+        }
+
+        // ------------------------------------------------------------------ Configured fence
+
+        AeroraOverlayValueRow {
+            Layout.fillWidth: true
+            label: qsTr("Tether fence")
+            unknown: !root.dualPower || !root.dualPower.fenceModeKnown
+            valueText: {
+                if (!root.dualPower || !root.dualPower.tetherFenceConfigured) {
+                    return qsTr("Not applied")
+                }
+                if (!root.dualPower.fenceRadiusKnown) {
+                    return qsTr("Applied, radius unread")
+                }
+                // "unconfirmed" is not editorial: the firmware marks this parameter's default a
+                // PLACEHOLDER, so presenting the number alone would promote it to a settled limit.
+                return qsTr("%1 m (unconfirmed)").arg(root.dualPower.tetherFenceRadiusMetres.toFixed(0))
+            }
+        }
+
+        // ------------------------------------------------------------------ The interlock
+
+        AeroraOverlayValueRow {
+            Layout.fillWidth: true
+            label: qsTr("Interlock")
+            unknown: !root.dualPower || !root.dualPower.interlockKnown
+            caution: root._interlockBroken
+            valueText: root._interlockBroken ? qsTr("Disagree") : qsTr("Agree")
+        }
+
+        QGCLabel {
+            Layout.fillWidth: true
+            visible: root._interlockBroken
+            // Names which combination is set, because the two disagreements have very different
+            // consequences and an operator has to know which one they are looking at.
+            text: root._tethered
+                  ? qsTr("Tether power with an untethered fence: no battery failsafe is armed and the "
+                         + "fence does not hold the aircraft within tether length.")
+                  : qsTr("Battery power with a tethered fence: the fence is clamped to tether length "
+                         + "while running on the battery.")
+            color: qgcPal.warningText
+            font.pointSize: ScreenTools.smallFontPointSize
+            wrapMode: Text.WordWrap
+        }
+
+        QGCLabel {
+            Layout.fillWidth: true
+            visible: root._tethered
+            text: qsTr("On tether power the battery sensor is off, so reserve charge is not tracked and no "
+                       + "battery failsafe is armed.")
+            color: qgcPal.colorGrey
+            font.pointSize: ScreenTools.smallFontPointSize
+            wrapMode: Text.WordWrap
+        }
+
+        // ------------------------------------------------------------------ Scope
+
+        QGCLabel {
+            Layout.fillWidth: true
+            text: qsTr("Configuration as the aircraft reports its own parameters. Tether attachment and "
+                       + "whether a tether is supplying power are not reported by this aircraft and are "
+                       + "not shown. Nothing on this panel changes a setting.")
+            color: qgcPal.colorGrey
+            font.pointSize: ScreenTools.smallFontPointSize
+            wrapMode: Text.WordWrap
+        }
+    }
+}

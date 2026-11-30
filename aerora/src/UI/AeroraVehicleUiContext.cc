@@ -1,5 +1,6 @@
 #include "AeroraVehicleUiContext.h"
 
+#include "AeroraDualPowerConfiguration.h"
 #include "AeroraMissionObserver.h"
 #include "AeroraPayloadModel.h"
 #include "AeroraPowerModel.h"
@@ -94,6 +95,11 @@ AeroraPayloadModel *AeroraVehicleUiContext::payload() const
 AeroraPowerModel *AeroraVehicleUiContext::power() const
 {
     return qobject_cast<AeroraPowerModel *>(_service(AeroraPowerModel::kServiceName));
+}
+
+AeroraDualPowerConfiguration* AeroraVehicleUiContext::dualPower() const
+{
+    return qobject_cast<AeroraDualPowerConfiguration*>(_service(AeroraDualPowerConfiguration::kServiceName));
 }
 
 AeroraMissionObserver *AeroraVehicleUiContext::mission() const

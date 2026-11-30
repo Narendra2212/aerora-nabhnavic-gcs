@@ -105,6 +105,10 @@ Item {
     /// station's life.
     readonly property var _mission: root._available && AeroraUi.mission ? AeroraUi.mission : null
 
+    /// The dual-power configuration service, or null. Attached only when a vehicle exists, so this
+    /// is null on the no-vehicle path and the panel below hides itself.
+    readonly property var _dualPower: root._available && AeroraUi.dualPower ? AeroraUi.dualPower : null
+
     /// The active vehicle itself, for the panels that read upstream state rather than an Aerora
     /// service. Reached through the `QGroundControl` singleton rather than `globals`, which is an id
     /// on a QtObject inside MainWindow.qml - see the note on AeroraHealthPage.qml.
@@ -152,10 +156,18 @@ Item {
             vehicle: root._vehicle
         }
 
+        // SCR-LIV-04. Reads AeroraUi.dualPower rather than AeroraUi.power: the reported tether
+        // items have no producer on this airframe, so the panel carries configuration. It hides
+        // itself when the service is absent, which is every non-Aerora vehicle.
+        AeroraPowerTetherPanel {
+            Layout.fillWidth: true
+            dualPower: root._dualPower
+        }
+
         // Extension point. Later SCR-LIV-* panels are appended here and need no change to the
         // occluder plumbing above: the container rect grows with them. Each one is gated on its own
         // unblocking - SCR-LIV-02 on the fact groups (Q4-002), SCR-LIV-03 on the payload reported-
-        // value set (P7-PAY-004), SCR-LIV-04 on the tether item set (P7-PWR-006), SCR-LIV-05 on the
-        // proposal model and the operator role set (P7-AI-001, Q-029).
+        // value set (P7-PAY-004), SCR-LIV-05 on the proposal model and the operator role set
+        // (P7-AI-001, Q-029).
     }
 }

@@ -80,7 +80,7 @@ class AeroraDualPowerConfiguration : public QObject
 {
     Q_OBJECT
     QML_ELEMENT
-    QML_UNCREATABLE("Constructed by the Aerora vehicle integration layer")
+    QML_UNCREATABLE("Attached to a vehicle through AeroraVehicleServices::attachService()")
 
     Q_PROPERTY(bool powerSourceKnown READ isPowerSourceKnown NOTIFY configurationChanged)
     Q_PROPERTY(bool tetherPowerConfigured READ isTetherPowerConfigured NOTIFY configurationChanged)
@@ -97,6 +97,15 @@ class AeroraDualPowerConfiguration : public QObject
     Q_PROPERTY(bool reserveCapacityUnknown READ isReserveCapacityUnknown NOTIFY configurationChanged)
 
 public:
+    /// The service name this model is attached under, for
+    /// \c AeroraVehicleServices::attachService() and \c service().
+    ///
+    /// Attached separately from `AeroraPowerModel`'s `"power"` rather than nested inside it. The two
+    /// answer different questions from different producers - see the class note - and a consumer
+    /// that wanted only the configuration would otherwise have to reach through an object whose
+    /// every item is never-observed on this airframe.
+    static constexpr const char* kServiceName = "dualPowerConfiguration";
+
     /// The flight controller parameter that selects tether power.
     ///
     /// Matched against a MAVLink `PARAM_VALUE` / `PARAM_SET` `param_id`, so unlike the service keys
