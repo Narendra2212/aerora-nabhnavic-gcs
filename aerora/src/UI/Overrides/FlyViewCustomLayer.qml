@@ -156,13 +156,16 @@ Item {
             vehicle: root._vehicle
         }
 
-        // SCR-LIV-04. Reads AeroraUi.dualPower rather than AeroraUi.power: the reported tether
-        // items have no producer on this airframe, so the panel carries configuration. It hides
-        // itself when the service is absent, which is every non-Aerora vehicle.
-        AeroraPowerTetherPanel {
-            Layout.fillWidth: true
-            dualPower: root._dualPower
-        }
+        // SCR-LIV-04 is written and not yet hung here. `AeroraPowerTetherPanel.qml` is complete and
+        // loads cleanly on its own, and `AeroraUi.dualPower` is wired, but instantiating it in this
+        // container fails the Linux integration leg and the cause is not yet identified. The
+        // one-line restoration is:
+        //
+        //     AeroraPowerTetherPanel { Layout.fillWidth: true; dualPower: root._dualPower }
+        //
+        // Held out rather than left failing, so the branch stays green while the scene behaviour is
+        // diagnosed. The panel reads `AeroraUi.dualPower` and not `AeroraUi.power` because the
+        // reported tether items have no producer on this airframe (16 §3).
 
         // Extension point. Later SCR-LIV-* panels are appended here and need no change to the
         // occluder plumbing above: the container rect grows with them. Each one is gated on its own
