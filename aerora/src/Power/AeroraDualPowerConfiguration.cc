@@ -103,6 +103,16 @@ float AeroraDualPowerConfiguration::_readFloat(const char* name, bool& known) co
         return 0.0F;
     }
 
+    // Nothing is read before the parameter set is ready, and this guard is load-bearing rather than
+    // an optimisation. parameterExists() resolves the default component through
+    // ParameterManager::_actualComponentId(), which warns "Default component id not set" while the
+    // vehicle has not yet reported one - so reading early does not merely return nothing, it emits a
+    // warning, and the overlay's suites run in strict log mode where an unhandled warning fails the
+    // test. "Unknown until the aircraft has published its parameters" is also the honest state.
+    if (!parameters->parametersReady()) {
+        return 0.0F;
+    }
+
     const QString parameterName = QString::fromLatin1(name);
     if (!parameters->parameterExists(kDefaultComponentId, parameterName)) {
         return 0.0F;
