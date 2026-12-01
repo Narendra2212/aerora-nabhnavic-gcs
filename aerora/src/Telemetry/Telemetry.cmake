@@ -109,3 +109,10 @@ set(AERORA_TELEMETRY_TEST_INCLUDE_DIRECTORIES
     ${AERORA_TELEMETRY_TEST_DIR} ${CMAKE_SOURCE_DIR}/test ${CMAKE_SOURCE_DIR}/test/UnitTestFramework
     ${CMAKE_SOURCE_DIR}/test/Utilities/Timing/Support
 )
+
+# The CTest entries these name are added in aerora/CMakeLists.txt, not here. Declaring the names
+# keeps .kiro/tools/aerora-manifest-check.ps1 check 4 non-vacuous for this module, so a test that
+# compiles and self-registers but was never given an add_qgc_test entry is caught.
+set(AERORA_TELEMETRY_TEST_NAMES AeroraEventStoreTest AeroraLinkProfileTest
+                                AeroraTelemetryAttachmentTest AeroraTelemetryStateTest
+)

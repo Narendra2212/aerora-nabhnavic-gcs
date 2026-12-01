@@ -279,10 +279,13 @@ set(AERORA_UI_TEST_INCLUDE_DIRECTORIES ${AERORA_UI_TEST_DIR} ${CMAKE_SOURCE_DIR}
                                        ${CMAKE_SOURCE_DIR}/test/UnitTestFramework ${CMAKE_SOURCE_DIR}/test/QmlUITests
 )
 
+# AeroraSceneBootOnlyTest is absent on purpose. It is the payload AeroraSceneHarnessProbeTest runs
+# in a child process, so it needs UT_REGISTER_TEST to be reachable as --unittest:<name> but must not
+# get a CTest entry of its own. These names assert that a CTest entry exists, so listing it here
+# would make aerora-manifest-check.ps1 check 4 fail permanently. See aerora/CMakeLists.txt.
 set(AERORA_UI_TEST_NAMES
     AeroraFlyViewOverlayUITest
     AeroraMissionProgressUITest
-    AeroraSceneBootOnlyTest
     AeroraSceneHarnessProbeTest
     AeroraScreenMetricsTest
     AeroraSceneAttachmentUITest
