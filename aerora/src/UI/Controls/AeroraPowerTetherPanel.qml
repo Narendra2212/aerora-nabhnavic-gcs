@@ -178,27 +178,13 @@ QGCGroupBox {
             wrapMode: Text.WordWrap
         }
 
-        QGCLabel {
-            Layout.fillWidth: true
-            visible: root._tethered
-            text: qsTr("On tether power the battery sensor is off, so reserve charge is not tracked and no "
-                       + "battery failsafe is armed.")
-            color: qgcPal.colorGrey
-            font.pointSize: ScreenTools.smallFontPointSize
-            wrapMode: Text.WordWrap
-        }
-
-        // ------------------------------------------------------------------ Scope
-
-        QGCLabel {
-            Layout.fillWidth: true
-            visible: !!root.dualPower
-            text: qsTr("Configuration as the aircraft reports its own parameters. Tether attachment and "
-                       + "whether a tether is supplying power are not reported by this aircraft and are "
-                       + "not shown. Nothing on this panel changes a setting.")
-            color: qgcPal.colorGrey
-            font.pointSize: ScreenTools.smallFontPointSize
-            wrapMode: Text.WordWrap
-        }
+        // No standing prose, and no basis text. `SCR-LIV-01` publishes this column's bounds to the
+        // map as a keep-out rect, and `AeroraFlyViewOverlayUITest` requires that rect to fit inside
+        // the view and to stay clear of the view centre the map recenters on. Every panel here is
+        // therefore charged for its height, and an explanatory paragraph that is always visible
+        // spends the budget the next panel needs. `AeroraOverlayValueRow` carries no `basis` field
+        // for the same reason, unlike `AeroraSelfReportRow` on the pages - the overlay is
+        // glanceable and the page is where the reasoning lives. The only prose here is the
+        // interlock line above, which appears solely when the interlock is broken.
     }
 }
