@@ -10,7 +10,7 @@ import QGroundControl.Controls
 /// configuration is coherent.
 ///
 /// Design record: 05-product-completion/16-dual-power-tether-and-battery-contract.md. `P7-PWR-006`
-/// recorded this panel as blocked on an undefined tether item set; the item set is now defined, and
+/// recorded this panel as blocked on an undefined tether item set. The item set is now defined, and
 /// it is defined by the aircraft rather than by the station - two flash parameters and their
 /// consequence.
 ///
@@ -23,9 +23,9 @@ import QGroundControl.Controls
 /// `AeroraUi.power`'s tether attachment and supply items are never-observed and nothing here reads
 /// them.
 ///
-/// What the aircraft can be asked is how it is **configured**, through
-/// `AeroraUi.dualPower`. That is a weaker statement than a live reading and it is the true one, so
-/// every row below is labelled as configuration rather than as state.
+/// What the aircraft can be asked is how it is **configured**, through `AeroraUi.dualPower`. That
+/// is a weaker statement than a live reading and it is the true one, so every row below is labelled
+/// as configuration rather than as state.
 ///
 /// \section interlock The row this panel exists for
 ///
@@ -46,32 +46,35 @@ import QGroundControl.Controls
 /// as a live reserve. Whether flight may proceed on that basis is a product judgement recorded in
 /// design §7; the station reports the unknown either way.
 ///
+/// \section shape Why this roots at QGCGroupBox
+///
+/// The same control `AeroraLinkStatePanel` and `AeroraMissionProgressPanel` root at, and for more
+/// than consistency. `QGCGroupBox` supplies the background, the title label and the `qgcPal`
+/// instance, and it sizes itself from its content as a `Control`. An earlier version of this file
+/// hand-rolled a `Rectangle` with its own colour, opacity and `implicitHeight` bound to the inner
+/// layout, which reimplemented all of that and failed the Linux integration leg; rooting at the
+/// control the siblings use removes the geometry question entirely.
+///
 /// \section readonly Read-only
 ///
 /// Nothing here writes a parameter, corrects the interlock or sends anything to the aircraft. The
 /// station cannot know which of the two parameters is the mistaken one, and the aircraft accepts a
 /// parameter write only while disarmed.
-Rectangle {
+QGCGroupBox {
     id: root
-
-    /// The dual-power configuration service, or null. Null is normal: a vehicle that is not this
-    /// firmware has none, and the panel hides rather than showing a column of unknowns.
-    ///
-    /// Defaulted rather than `required`, matching `AeroraLinkStatePanel` and
-    /// `AeroraMissionProgressPanel`. A `required` property makes the document un-instantiable
-    /// without it, and the foundation suite creates every module document straight out of the
-    /// resource to check it loads - so `required` turns "loads cleanly" into a creation failure.
-    property var dualPower: null
 
     objectName: "aeroraPowerTetherPanel"
 
-    implicitHeight: panelColumn.implicitHeight + (_padding * 2)
-    color: qgcPal.window
-    opacity: 0.85
-    radius: ScreenTools.defaultFontPixelWidth * 0.5
-    visible: !!root.dualPower
+    /// The dual-power configuration service, or null. Null is a normal, displayable state - a
+    /// vehicle that is not this firmware has none - and the panel says so rather than hiding, which
+    /// is the convention `AeroraLinkStatePanel` sets for a null service.
+    ///
+    /// Defaulted rather than `required`: the foundation suite creates every module document
+    /// straight out of the resource to check it loads, and a required property turns that into a
+    /// creation failure.
+    property var dualPower: null
 
-    readonly property real _padding: ScreenTools.defaultFontPixelWidth
+    title: qsTr("Power configuration")
 
     /// True only when the aircraft is known to be on tether power. Never derived from the fence
     /// mode, which is a different parameter with a different meaning.
@@ -83,30 +86,34 @@ Rectangle {
     readonly property bool _interlockBroken: !!root.dualPower && root.dualPower.interlockKnown
                                              && !root.dualPower.interlockConsistent
 
+    /// Declared here even though `QGCGroupBox` has one of its own. Its `qgcPal` is an id inside
+    /// that document's scope, so a derived document cannot reach it - `qmllint` reports every
+    /// `qgcPal` read in this file as unqualified without this, which is the same class of name as
+    /// `vehicleComponent` on the setup pages. The Analyze screens declare their own for the same
+    /// reason.
     QGCPalette {
         id: qgcPal
         colorGroupEnabled: root.enabled
     }
 
     ColumnLayout {
-        id: panelColumn
-
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.top: parent.top
-        anchors.margins: root._padding
-        spacing: ScreenTools.defaultFontPixelHeight * 0.25
+        anchors.fill: parent
+        spacing: 0
 
         QGCLabel {
-            text: qsTr("Power configuration")
-            font.bold: true
+            Layout.fillWidth: true
+            visible: !root.dualPower
+            text: qsTr("No power configuration is reported for this vehicle.")
+            color: qgcPal.warningText
             font.pointSize: ScreenTools.smallFontPointSize
+            wrapMode: Text.WordWrap
         }
 
         // ------------------------------------------------------------------ Configured source
 
         AeroraOverlayValueRow {
             Layout.fillWidth: true
+            visible: !!root.dualPower
             label: qsTr("Configured source")
             unknown: !root.dualPower || !root.dualPower.powerSourceKnown
             valueText: root._tethered ? qsTr("Tether") : qsTr("Battery")
@@ -116,6 +123,7 @@ Rectangle {
 
         AeroraOverlayValueRow {
             Layout.fillWidth: true
+            visible: !!root.dualPower
             label: qsTr("Landing reserve")
             // Unknown and cautioned together while tethered: this is the state in which the
             // aircraft is relying on a reserve nobody is measuring.
@@ -128,6 +136,7 @@ Rectangle {
 
         AeroraOverlayValueRow {
             Layout.fillWidth: true
+            visible: !!root.dualPower
             label: qsTr("Tether fence")
             unknown: !root.dualPower || !root.dualPower.fenceModeKnown
             valueText: {
@@ -147,6 +156,7 @@ Rectangle {
 
         AeroraOverlayValueRow {
             Layout.fillWidth: true
+            visible: !!root.dualPower
             label: qsTr("Interlock")
             unknown: !root.dualPower || !root.dualPower.interlockKnown
             caution: root._interlockBroken
@@ -182,6 +192,7 @@ Rectangle {
 
         QGCLabel {
             Layout.fillWidth: true
+            visible: !!root.dualPower
             text: qsTr("Configuration as the aircraft reports its own parameters. Tether attachment and "
                        + "whether a tether is supplying power are not reported by this aircraft and are "
                        + "not shown. Nothing on this panel changes a setting.")
