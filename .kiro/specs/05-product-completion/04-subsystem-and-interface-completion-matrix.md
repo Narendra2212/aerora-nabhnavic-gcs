@@ -524,6 +524,27 @@ fails silently.
 
 ## 10. First-build expectations
 
+### The first local build has now happened, and the expectations below were mostly wrong
+
+On 2026-12-01 the overlay configured, compiled, linked and ran on this Windows host:
+`QGroundControl.exe`, 151 MB, and **44 of 44 `^Aerora` tests passing in 124 s** (38 `Unit`,
+6 `Integration`, including `AeroraSceneHarnessProbeTest` booting the production QML scene in a child
+process). Verification is a local loop now, not a CI round trip, so `IMPLEMENTED-UNCOMPILED` is no
+longer the ceiling a report can claim.
+
+Three things were needed to get there, none of them in overlay logic:
+
+| Fix | What it was |
+| --- | --- |
+| `test/VideoManager/GStreamer/CMakeLists.txt` | Every source there is inside `#ifdef QGC_GST_STREAMING` while `GStreamerTest.h` declares ~100 slots unconditionally, so with the backend off moc's `qt_metacall` referenced definitions that do not exist and the app would not link. MSVC caps the display at 10, which made it read as a narrow D3D fault |
+| `CMAKE_DISABLE_PRECOMPILE_HEADERS=ON` | Two generated TUs, `mocs_compilation.cpp` and `qgroundcontrol_qmltyperegistrations.cpp`, died with `C1001` at `msc1.cpp:1589`. Reproduced identically at `-j8`, `-j2` and `-j1`, so not memory contention. A host setting, not a repo change |
+| Two missing includes | `AeroraStoreRetention.h` used `qint64` with no `QtCore` include; `NMEASourceManagerTest.cc` declared `QSignalSpy` members without `QtTest/QSignalSpy`. Both compiled only because `src/pch.h` carries `QtCore/QtGlobal` and `cmake_pch.hxx` adds `QtTest/QTest` |
+
+The predictions below are kept for the record. **`qmllint` is still not run**, and the `AeroraMissionTest.cc`
+row has since been fixed — that suite now passes.
+
+### The original expectations
+
 Stated so the first build is read as a measurement rather than as a regression.
 
 | Expectation | Why |
