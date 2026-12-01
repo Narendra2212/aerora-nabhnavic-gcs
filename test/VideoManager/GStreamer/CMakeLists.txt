@@ -1,3 +1,10 @@
+# Every source here is wholly inside #ifdef QGC_GST_STREAMING, which only src/VideoManager/VideoReceiver/GStreamer
+# defines. Without the backend the sources compile to nothing while GStreamerTest.h still declares the slots, so moc's
+# qt_metacall references definitions that do not exist and the app fails to link. Mirror the backend's own guard.
+if(NOT QGC_ENABLE_GST_VIDEOSTREAMING)
+    return()
+endif()
+
 # QGC tests add sources to ${CMAKE_PROJECT_NAME} (test/Vehicle/, test/MissionManager/); keep this test on the same target.
 
 target_sources(${CMAKE_PROJECT_NAME}
