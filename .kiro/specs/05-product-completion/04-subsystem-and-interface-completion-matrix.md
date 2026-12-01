@@ -527,10 +527,16 @@ fails silently.
 ### The first local build has now happened, and the expectations below were mostly wrong
 
 On 2026-12-01 the overlay configured, compiled, linked and ran on this Windows host:
-`QGroundControl.exe`, 151 MB, and **44 of 44 `^Aerora` tests passing in 124 s** (38 `Unit`,
-6 `Integration`, including `AeroraSceneHarnessProbeTest` booting the production QML scene in a child
-process). Verification is a local loop now, not a CI round trip, so `IMPLEMENTED-UNCOMPILED` is no
-longer the ceiling a report can claim.
+`QGroundControl.exe`, 151 MB, and **44 of 44 registered `^Aerora` tests passing in 124 s** (38
+`Unit`, 6 `Integration`, including `AeroraSceneHarnessProbeTest` booting the production QML scene in
+a child process). Verification is a local loop now, not a CI round trip, so
+`IMPLEMENTED-UNCOMPILED` is no longer the ceiling a report can claim.
+
+**"44 of 44" is 44 of what Windows registers, not the whole suite.** Per `R7-24`,
+`AeroraSceneAttachmentUITest`, `AeroraVehicleConfigUITest` and `AeroraFlyViewOverlayUITest` sit
+under `if(NOT WIN32)` in `aerora/CMakeLists.txt` and do not run here at all, so a Windows-local
+green says nothing about the three suites that exercise the Fly View overlay and the Configure view.
+Those still need the Linux leg.
 
 Three things were needed to get there, none of them in overlay logic:
 
