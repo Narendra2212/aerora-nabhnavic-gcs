@@ -3,6 +3,8 @@
 #include <memory>
 #include <optional>
 
+#include <QtCore/QtTypes>
+
 class AeroraLocalStore;
 
 namespace QGCSqlHelper {

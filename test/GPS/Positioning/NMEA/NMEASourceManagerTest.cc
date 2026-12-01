@@ -9,6 +9,7 @@
 #include <QtQml/QQmlComponent>
 #include <QtQml/QQmlEngine>
 #include <QtQml/QQmlExpression>
+#include <QtTest/QSignalSpy>
 
 #include "AutoConnectSettings.h"
 #include "Fixtures/RAIIFixtures.h"
