@@ -463,9 +463,26 @@ was not the cause — 54.5 GB free.
 
 The pattern is filesystem-level write failure in that directory, not a code fault, and it appeared
 around a second Kiro session building into the same directory — `R7-21` with a build directory
-rather than a working tree. **The repair is a fresh binary directory**, which §1.1 already notes is
-required when the cache changes. Until then the local loop is unavailable and CI is the only
-verification, at roughly 25 minutes per attempt.
+rather than a working tree. **A fresh binary directory is the repair, and it worked**: the same
+source tree configures and builds clean in a new directory on the same host, so nothing was wrong
+with the host or the code.
+
+**The recipe, because three of its four parts fail silently.** Configuring by hand rather than
+through the preset needs all four, and the first three produce a build that looks fine and tests
+nothing:
+
+| Setting | What its absence does |
+| --- | --- |
+| `-DQGC_CUSTOM_DIR=aerora` | **Silently builds upstream QGC with no overlay.** Configure logs `Custom build directory detected: aerora` when it is right; without it the cache reads `custom`, no Aerora source compiles, and `ctest -N -R '^Aerora'` reports `Total Tests: 0` rather than an error |
+| `bash` on `PATH` (Git supplies one) | Configure prints `WARNING: bash not available so disabling testing` and registers **no CTest entries at all**, while `BUILD_TESTING` and `QGC_BUILD_TESTING` both still read `ON` in the cache |
+| Qt's `bin` on `PATH` when running `ctest` | Every test exits `0xc0000135` — `STATUS_DLL_NOT_FOUND` — which reads as six failures rather than a missing search path |
+| `-DQGC_ENABLE_GST_VIDEOSTREAMING=OFF` | Matches the host's SDK state; see the `LNK2019` note in §1.1 |
+
+With all four, this host runs **38 Aerora Unit and 6 Aerora Integration tests green locally**, which
+is the loop that had been missing. The two numbers are not the whole suite: `R7-24`'s asymmetry
+means `AeroraSceneAttachmentUITest`, `AeroraVehicleConfigUITest` and `AeroraFlyViewOverlayUITest`
+are registered under `if(NOT WIN32)` and do not run here at all, so a Windows-local green says
+nothing about the three tests that exercise the Fly view overlay.
 
 An uncommitted change to `test/VideoManager/GStreamer/CMakeLists.txt` was found in the tree,
 authored by that other session and belonging to nobody now. It adds the
