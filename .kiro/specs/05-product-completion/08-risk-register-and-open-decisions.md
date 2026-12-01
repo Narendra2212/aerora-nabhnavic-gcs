@@ -478,6 +478,15 @@ nothing:
 | Qt's `bin` on `PATH` when running `ctest` | Every test exits `0xc0000135` — `STATUS_DLL_NOT_FOUND` — which reads as six failures rather than a missing search path |
 | `-DQGC_ENABLE_GST_VIDEOSTREAMING=OFF` | Matches the host's SDK state; see the `LNK2019` note in §1.1 |
 
+**Read the lint leg's exit code before reading its diff.** `pre-commit` exits **1** when a hook
+reports a finding and **3** when it fails internally, and the overlay lint step surfaces both the
+same way — as "Process completed with exit code N" with no hook named. An exit 3 was observed on
+2026-12-01 and reproduced locally on the same commit as
+`CalledProcessError: git fetch origin --tags`, which is `pre-commit` unable to fetch a hook
+repository: infrastructure, not a finding, and nothing in the diff explains it. The local cache can
+reach the same state and is cleared with `pre-commit clean`. A docs-only push re-runs Lint alone,
+which is the cheapest way to distinguish a transient fetch failure from a real one.
+
 With all four, this host runs **38 Aerora Unit and 6 Aerora Integration tests green locally**, which
 is the loop that had been missing. The two numbers are not the whole suite: `R7-24`'s asymmetry
 means `AeroraSceneAttachmentUITest`, `AeroraVehicleConfigUITest` and `AeroraFlyViewOverlayUITest`
