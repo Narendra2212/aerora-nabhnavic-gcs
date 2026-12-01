@@ -319,7 +319,7 @@ Ranked by exposure. Probability and impact are judgements; the evidence column i
 | `R7-19` | **A new QML-reachable type is added without being added to the safety audit**, so `P7-AUTH-004`'s ratchet silently stops covering the whole surface | **Occurred** | High | Was 12 QML-registered overlay types with 10 in `auditedTypes()`: `AeroraSecurityStatus` arrived with Tab 2's WP2-B and `AeroraFreshness` had been uncovered since Phase 6. **The count is now 13 registered and 13 audited, confirmed against `moc`'s metatypes output rather than by reading headers** ([§4.1](#41-d-ui-07-the-derived-set-is-obtainable-and-the-hand-list-is-currently-exact)) | `HO-TAB1-03` to Tab 7, applied. The gap is closed *today*, and the risk stays open because nothing prevents the next type arriving unaudited — the list is still hand-maintained, and being right once is not staying right. **The durable fix is a test that derives the audited set**, which `D-UI-07` has now narrowed to a choice between three known costs | Tab 7 |
 | `R7-20` | **A status row is closed while the prose still describes the defect as live.** Observed, not hypothetical | **Observed** | Medium | `HO-TAB4-03`'s first pass closed `D-UI-03`, HO-TAB7-01 and `R7-13` but left five passages in the same six documents calling the writable property a live defect | A documentation handoff closes when a grep for the old claim comes back empty, not when the status column flips. [07 §7](07-phase-7-work-packages-and-ownership.md#7-handoff-protocol) records the rule | Tab 1 |
 | `R7-21` | **Two tabs commit into one shared working tree and one publishes the other's unfinished state.** Occurred three times this session | **Occurred** | Medium | `a7b317f89` published Tab 4's U3 mid-validation; `7e41a529e` absorbed Tab 1's staged reconciliation and Tab 9's doc 10. No work was lost in any case, but `7e41a529e`'s message asserts `HO-TAB1-02` is `PARTIALLY APPLIED` while the document it committed says `CLOSED` | [07 §6 Who commits what](07-phase-7-work-packages-and-ownership.md#who-commits-what): stage by explicit path, never `git add -A`, verify `git diff --cached` before committing, and let the owner confirm the published state | Tab 1 |
-| `R7-22` | **A Windows unit-test process hangs on exit and CTest reports a timeout**, so a green change reads as a regression and the reflex is to go looking in the diff | **Occurred twice** | Medium | Two runs, two *different* suites — `AeroraProfileRegistryTest` (`ab39605dc`) and `AeroraOperationGateEnforcementTest` (`f4bbb3cd1`). In both, every assertion passed in well under a second (13 passed / 14 ms in the second) and the process then sat until the 60 s CTest timeout. Windows only; neither suite is threaded, and the second ran alongside an unrelated change. 3 failures in 12 Windows runs, of which these are 2 | **Diagnose before re-running, then re-run**: the signature is assertions passing followed by a hang, which is teardown rather than logic, so the diff is the wrong place to look. A re-run of the identical commit cleared the first occurrence. The durable fix is to find what fails to release at exit on Windows — a static destructor order, or a thread or `QSqlDatabase` connection not closed — rather than to raise the timeout, which would hide it | Tab 8 |
+| `R7-22` | **A Windows unit-test process hangs on exit and CTest reports a timeout**, so a green change reads as a regression and the reflex is to go looking in the diff | **Occurred twice** | Medium | Two runs, two *different* suites — `AeroraProfileRegistryTest` (`ab39605dc`) and `AeroraOperationGateEnforcementTest` (`f4bbb3cd1`). In both, every assertion passed in well under a second (13 passed / 14 ms in the second) and the process then sat until the 60 s CTest timeout. Windows only; neither suite is threaded, and the second ran alongside an unrelated change. **A third occurrence on 2026-12-01 at `c665da7a7`**: the Windows unit step ran 65 s wall with "Tests completed in 63 s" against the same 60 s per-test timeout, on a tree whose code state had been green two commits earlier at `e97a88316`. That is the signature again — assertions passing, then the process sitting — and it is why the register says re-run rather than read the diff. 4 failures in 14 Windows runs, of which these are 3 | **Diagnose before re-running, then re-run**: the signature is assertions passing followed by a hang, which is teardown rather than logic, so the diff is the wrong place to look. A re-run of the identical commit cleared the first occurrence. The durable fix is to find what fails to release at exit on Windows — a static destructor order, or a thread or `QSqlDatabase` connection not closed — rather than to raise the timeout, which would hide it | Tab 8 |
 
 | `R7-23` | **A signed decision is unimplementable on the shipped toolchain, and the gap is invisible because the decision reads as closed.** Occurred | **Occurred** | High | `D-DAT-01` settles a 2 GB size cap across `Events` and `EventValues`. Attributing bytes to a table requires SQLite's `dbstat`, which exists only with `SQLITE_ENABLE_DBSTAT_VTAB`. **Qt 6.11.1 bundles SQLite 3.53.0 built without it** — verified by inspecting `qsqlite.dll` and `qsqlited.dll`, and Python's 3.49.1 lacks it too, so this is not a Qt quirk. The age half of the same decision is enforceable; the size half is not | `pruneEventsToFitBytes()` **refuses and deletes nothing** when attribution is unavailable, rather than substituting the whole-database size, which would delete the entire event log to reclaim bytes `AuditRecords` holds and must never give up. The refusal is asserted by `AeroraStoreRetentionTest` at a cap of zero, the most aggressive request the interface can make. **`D-DAT-08` resolved this on 2026-11-27: the size cap is advisory on this toolchain**, so the refusal is now the decided behaviour rather than a stand-in for one, and the `SQLITE_ENABLE_DBSTAT_VTAB` option stays available without being a precondition for anything. **The register must still not read `D-DAT-01` as done**: it is signed, half-built, half-unbuildable, and its settings half is now tracked as `R7-25` | Tab 2 |
 | `R7-24` | **A platform-asymmetric test set makes a local run look complete when it is not**, so a change is cleared locally and fails in CI | **Occurred** | Medium | `AeroraVehicleConfigUITest` is deliberately unregistered on Windows — `aerora/CMakeLists.txt` records that registering it there "reports a harness defect as an overlay failure on every push". So a Windows `ctest -L Integration -R Aerora` reports **6 of 9** and reads as a pass. `f24d698fa` was cleared that way and broke all four setup pages on Linux | State the denominator, not the ratio: "6/6 on Windows" is not "Integration passes". For any change touching `SetupPage`-rooted QML, the Linux leg is the only coverage that exists, so push and wait rather than reading a local green. The same asymmetry will hide the next one | Tab 8 |
@@ -425,6 +425,54 @@ is suppressed on its own line rather than qualified. One further instance of the
 `colorGroupEnabled: enabled` pattern exists in `aerora/src/UI/Overrides/FlyViewCustomLayer.qml` and
 is **deliberately untouched**: that file is not in the `AeroraControlsModule` file list, so no harness
 here measures it, and changing code that cannot be re-measured buys nothing.
+
+### 4.3 Three overlay defects that fail silently, and where they bite
+
+Each cost a CI cycle on 2026-12-01 and each will recur, because none of them produces an error at
+the point of the mistake.
+
+**A `required` property on a module document breaks the foundation suite.**
+`AeroraUiFoundationTest` creates **every** document in the Aerora resource directory to check it
+loads. A `required property` makes the document un-instantiable without that property, so "loads
+cleanly" becomes a creation failure. `AeroraLinkStatePanel` and `AeroraMissionProgressPanel` both
+default theirs to `null` instead, and that is the reason rather than taste.
+
+**Reading a parameter before `parametersReady()` emits a warning, not an empty answer.**
+`ParameterManager::parameterExists()` resolves a `-1` component through `_actualComponentId()`,
+which calls `qCWarning` with "Default component id not set" while the vehicle has not reported one.
+The overlay's suites run in strict log mode, so that warning fails the test. Any future reader of
+`src/FactSystem` from `aerora/` hits this on the first vehicle that attaches before its parameters
+arrive — guard on `parametersReady()`, which is also the honest state.
+
+**A new root-reachable `QML_ELEMENT` type must be added to `AeroraUiSafetyTest::auditedTypes()`.**
+The suite walks from the root and fails on any QML-reachable Aerora type the hand-list does not
+carry. `AeroraDualPowerConfiguration` is the **second** type to need manual addition after
+`HO-TAB1-03` added two, which is the concrete argument for `D-UI-07` deriving the set rather than
+maintaining it.
+
+### 4.4 The build host has degraded, and a fresh binary directory is needed
+
+Recorded because [§1.1](#11-what-a-real-build-host-established) presents this host as working, and
+it no longer is. On 2026-12-01 the existing `build/Aerora-Windows-debug` produced, in order: a stale
+`cmake_pch.cxx.obj` against a rebuilt `.pch`; `Permission denied` writing `CPackConfig.cmake.tmp`;
+**ten deterministic MSVC `C1001` internal compiler errors** on upstream translation units nobody had
+touched (`ADSBVehicleManager.cc`, four `AnalyzeView/GeoTag` parsers, `mocs_compilation.cpp`), which
+survived deleting and regenerating the 4.8 GB precompiled header; and finally `configure_file`
+failures across unrelated CPM packages reporting `No error` and `No such file or directory`. Disk
+was not the cause — 54.5 GB free.
+
+The pattern is filesystem-level write failure in that directory, not a code fault, and it appeared
+around a second Kiro session building into the same directory — `R7-21` with a build directory
+rather than a working tree. **The repair is a fresh binary directory**, which §1.1 already notes is
+required when the cache changes. Until then the local loop is unavailable and CI is the only
+verification, at roughly 25 minutes per attempt.
+
+An uncommitted change to `test/VideoManager/GStreamer/CMakeLists.txt` was found in the tree,
+authored by that other session and belonging to nobody now. It adds the
+`QGC_ENABLE_GST_VIDEOSTREAMING` guard that the §1.1 notes describe as the fix for the ten
+`LNK2019`s, and it is almost certainly what let the 25 November build link. It is **left
+uncommitted and preserved at `~/gstreamer-guard.patch`**, because it is a core edit outside
+`aerora/` that this workstream did not author and should not publish.
 
 ## 5. Risks the overlay already mitigates
 
