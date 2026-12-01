@@ -352,26 +352,26 @@ core-edit assessment.
 
 | Interface | Implementation | Status |
 | --- | --- | --- |
-| `AeroraFactGroupRegistrar` | `AeroraVehicleFactGroupRegistrar` | `IMPLEMENTED-UNCOMPILED`, gated false |
-| `MAVLinkSigningKeyStore` | `AeroraSigningKeyStore` | `IMPLEMENTED-UNCOMPILED` |
-| `FirmwarePlugin` | `AeroraFirmwarePlugin` | `IMPLEMENTED-UNCOMPILED` |
-| `FirmwarePluginFactory` | `AeroraFirmwarePluginFactory` | `IMPLEMENTED-UNCOMPILED` |
-| `QGCCorePlugin` | `AeroraCorePlugin` | `IMPLEMENTED-UNCOMPILED`, partial |
+| `AeroraFactGroupRegistrar` | `AeroraVehicleFactGroupRegistrar` | Implemented, gated false |
+| `MAVLinkSigningKeyStore` | `AeroraSigningKeyStore` | Implemented |
+| `FirmwarePlugin` | `AeroraFirmwarePlugin` | Implemented |
+| `FirmwarePluginFactory` | `AeroraFirmwarePluginFactory` | Implemented |
+| `QGCCorePlugin` | `AeroraCorePlugin` | Implemented, partial |
+| `AeroraIdentityProvider` | `AeroraCachedCredentialIdentityProvider` | Implemented; not installed by default |
+| `AeroraRoleResolver` | `AeroraAssignedRoleResolver` | Implemented; not installed by default |
+| `AeroraAuthorizationPolicy` | `AeroraRolePolicy` | Implemented; not installed by default |
+| `AeroraAuditSink` | `AeroraSqliteAuditSink` | Implemented, with `AeroraAuditChain` tamper evidence |
 
 ### Interfaces that exist with no implementation
 
 | Interface | Declaration | Blocks | Owner |
 | --- | --- | --- | --- |
 | `AeroraPayloadCommandSink` | `Payload/AeroraPayloadCommandSink.h:114` | Any payload actuation | Tab 6 — **and must stay unimplemented until a command path is authorized** |
-| `AeroraIdentityProvider` | `Security/AeroraAuthorization.h:113` | All authorization | Tab 2, gated on `Q-029` |
-| `AeroraRoleResolver` | `Security/AeroraAuthorization.h:125` | All authorization | Tab 2, gated on `Q-029` |
-| `AeroraAuthorizationPolicy` | `Security/AeroraAuthorization.h:138` | All authorization | Tab 2, gated on `Q-029` + ADR-014 |
-| `AeroraAuditSink` | `Security/AeroraAuditSink.h:72` | Durable audit, `SCR-SEC-03`, journey 6.6 | Tab 2, gated on `Q-037` |
-| `AeroraPlatformKeyProtector` | `Security/AeroraPlatformKeyProtector.h:38` | Key protection on all 5 platforms | Tab 2, gated on `D-006` — an untested crypto backend is worse than none |
 | `AeroraMissionExtension` | `Mission/AeroraMissionExtension.h:45` | Aerora complex item, `SCR-MIS-01`..`06` | Tab 5, gated on `Q-021`/`Q-023` |
+| `AeroraPlatformKeyProtector` | `Security/AeroraPlatformKeyProtector.h:38` | Key protection on all 5 platforms | Tab 2 — an untested crypto backend is worse than none |
 | `AeroraTelemetrySource` | `Telemetry/AeroraTelemetrySource.h:33` | Source attribution | Tab 4, gated on `IF-MAV-022` |
 
-Eight interfaces, no implementations. **Six of the eight are gated on a decision, not on
+Four interfaces, no implementations. **Two of the four are gated on a decision, not on
 engineering.** The two that are not (`AeroraPayloadCommandSink`, `AeroraPlatformKeyProtector`) are
 deliberately unimplemented for safety reasons.
 
@@ -379,11 +379,11 @@ deliberately unimplemented for safety reasons.
 
 | Needed | For | Status |
 | --- | --- | --- |
-| `AeroraAutoPilotPlugin` | `SCR-VEH-01`..`06` | **ABSENT** — seam confirmed at `FirmwarePlugin.h:122` |
+| ~~`AeroraAutoPilotPlugin`~~ | — | **EXISTS** — `aerora/src/Vehicle/AeroraAutoPilotPlugin.h`, covered by `AeroraVehicleSetupTest` |
 | Autonomy proposal model + source interface | `SCR-LIV-05`, `SCR-AIS-01`..`03`, journey 6.4 | **ABSENT** — `P7-AI-004`, nothing may be invented |
-| Local persistence (missions, profiles, fleet records, events, audit) | `SCR-FLT-01`..`02`, `SCR-TEL-02`, `SCR-LOG-01`..`02`, `SCR-SEC-03` | **ABSENT** — `P7-DAT-002` |
+| ~~Local persistence (missions, profiles, fleet records, events, audit)~~ | — | **EXISTS** — `aerora/src/Persistence/`, plus `AeroraEventStore`, `AeroraVehicleStore` and `AeroraProfileRegistry` |
 | Build provenance source | `SCR-SHL-04` | **ABSENT** — `P7-HELP-004` |
-| Event timeline model | `SCR-TEL-02` | **ABSENT** — `P7-TEL-004` |
+| ~~Event timeline model~~ | — | **EXISTS** — `AeroraEventStore`, covered by `AeroraEventStoreTest` |
 | Painting reported-value set | `SCR-LIV-03`, `SCR-MIS-05`..`06` | **ABSENT** — payload ICD + `Q3-009` |
 | Tether reported-value set | `SCR-LIV-04` | **ABSENT** — `P7-PWR-006` |
 | Consumable model | `SCR-MIS-06` | **ABSENT** — benchmark gap §7.4; consumption model prohibited by `P7-ARCH-005` without approval |
@@ -439,13 +439,13 @@ Named rather than mocked, per the Phase B rule. Each row is a real gap with an o
 | 6 | ~~`AeroraStateValue::capability` `WRITE` removal (`D-UI-03`)~~ | — | Tab 4 | **DONE** — U3, `a7b317f89`, `IMPLEMENTED-UNCOMPILED` |
 | 7 | Fact group messages + freshness budgets | Telemetry explorer and quality dashboard have no data | Tab 4 | `Q-036`, `Q-023`/`Q-024` |
 | 8 | Aerora complex mission item | Painting and mission-planning journeys cannot start | Tab 5 | `Q-021`/`Q-023` |
-| 9 | Local persistence layer | 7 screens; carries audit durability but **not** tamper-evidence | **Tab 1** (store), domain tabs (writers) | **`DESIGNED`** — [09](09-local-persistence-architecture.md). Implementation ready to start |
+| 9 | ~~Local persistence layer~~ | — | Tab 1 | **DONE.** `AeroraLocalStore`, `AeroraStorePaths`, `AeroraStoreRetention` and `AeroraStoreExport` exist under `aerora/src/Persistence/` with four registered tests |
 | 10 | Autonomy proposal model + source interface | Supervised-autonomy journey | Tab 6 + Tab 1 | `P7-AI-004`, `D-007` |
 | 11 | Painting / tether / consumable reported-value sets | Payload and power panels have nothing to show | Tab 6 | Payload ICD, `Q3-009` |
-| 12 | Durable, tamper-evident audit sink | No post-flight Aerora record exists | Tab 2 | `Q-037` |
+| 12 | ~~Durable, tamper-evident audit sink~~ | — | Tab 2 | **DONE.** `AeroraSqliteAuditSink` plus `AeroraAuditChain` hash chaining and `AeroraAuditWriter`/`AeroraAuditQueue`, each with a registered test |
 | 13 | Fleet identity format | Fleet records cannot be keyed across sessions | Tab 3 | Product decision |
 | 14 | `src/FactSystem` / `PARAM_SET` authority owner | No claim about parameter authorization is supportable | **Programme** | Assignment — see [07 Tab 9](07-phase-7-work-packages-and-ownership.md#tab-9--fact-system-and-parameter-authority-new) |
-| 15 | Overlay CI test leg | No test has ever run | Tab 8 | `Q-035`, `D-006` |
+| 15 | ~~Overlay CI test leg~~ | — | Tab 8 | **DONE.** `Aerora Lint`, `Aerora Linux` and `Aerora Windows` configure, build and run `ctest -R '^Aerora'`; the Linux leg boots a real QML window under `xvfb` |
 
 **Items 2, 3, 4, 5 and 6 are gated on nothing.** They are five small, independent, high-value changes
 that unblock twelve screens between them. That is the Phase C starting set
@@ -453,8 +453,19 @@ that unblock twelve screens between them. That is the Phase C starting set
 
 ## 8. Test inventory
 
-14 tests registered in `aerora/CMakeLists.txt`, all inside `if(QGC_BUILD_TESTING)`. Two further tests
-live in the core test tree. **None has been executed.**
+48 tests registered in `aerora/CMakeLists.txt`, all inside `if(QGC_BUILD_TESTING)`. Two further tests
+live in the core test tree. The overlay CI legs run them under `ctest -R '^Aerora'` with
+`--no-tests=error`, so a vacuous pass fails the job.
+
+The table below lists the original 14 and is no longer the full set; `add_qgc_test` in
+`aerora/CMakeLists.txt` is authoritative. Tests added since include the authorization chain
+(`AeroraAuthorizationChainInstallTest`, `AeroraOperationGateTest`,
+`AeroraOperationGateEnforcementTest`, `AeroraRolePolicyTest`, `AeroraAssignedRoleResolverTest`,
+`AeroraCachedCredentialIdentityProviderTest`), the audit path (`AeroraAuditChainTest`,
+`AeroraAuditWriterTest`, `AeroraAuditQueueTest`, `AeroraSqliteAuditSinkTest`) and persistence
+(`AeroraLocalStoreTest`, `AeroraStorePathsTest`, `AeroraStoreRetentionTest`,
+`AeroraStoreExportTest`, `AeroraEventStoreTest`, `AeroraVehicleStoreTest`,
+`AeroraProfileRegistryTest`).
 
 | Test | Labels | Module | Covers |
 | --- | --- | --- | --- |
@@ -552,25 +563,27 @@ more.
 
 | Dimension | Count | Note |
 | --- | --- | --- |
-| Overlay files declared and resolving | 109 | Static check only |
-| Production C++ sources | 69 | `IMPLEMENTED-UNCOMPILED` |
-| QML files | 4 | `IMPLEMENTED-UNCOMPILED`, **never linted** |
-| Tests registered | 14 + 2 core | **Never executed** |
-| Subsystems with a working implementation | 6 of 7 | Security is the exception — the point exists, the logic does not |
-| Interfaces with an implementation | 5 | — |
-| Interfaces without an implementation | 8 | 6 gated on a decision, 2 deliberately unimplemented |
-| Interfaces not yet existing | 8 | — |
+| Production C++ sources | 58 `.cc` + 65 `.h` | Counted under `aerora/src/` |
+| QML files | 21 | Counted under `aerora/` |
+| Tests registered | 48 | `add_qgc_test` entries in `aerora/CMakeLists.txt`; the overlay CI legs run them |
+| Subsystems with a working implementation | 7 of 7 | Security is no longer the exception: the role policy, role resolver, identity provider, operation gate and audit chain are all implemented and tested |
+| Interfaces with an implementation | 9 | — |
+| Interfaces without an implementation | 4 | 2 gated on a decision, 2 deliberately unimplemented |
+| Interfaces not yet existing | 5 | — |
 | Deliberate-`false` flags | 10 | The no-invention enforcement mechanism |
 | Core files modified | 9 + 2 added | Each individually justified |
 | Class-X forks | **0** | Target is 0 |
-| Screens designed | 24 of 45 | — |
-| Screens specified but not designed | 19 of 45 | **16 blocked on a decision, not on capacity** |
-| Features `VERIFIED` | **0** | No build exists |
+| Screens `VERIFIED` | 14 of 52 | Counts live in [03 § Inventory totals](03-gui-information-architecture-and-screens.md#inventory-totals), which is authoritative and machine-checked |
+| Screens not delivered | 37 of 52 | 4 blocked by `DG-AUT`; the other 33 are Gate-released and wait on implementation |
+| Decision Gates closed | 9 of 10 | `DG-AUT:source-interface` is the only part still open |
 
 ### The one-sentence summary
 
-The Aerora overlay is a **structurally complete supervisory foundation with no data in it and no
-authorization behind it**: the state vocabulary, the service composition, the command decision point
-and the UI safety boundary are all implemented in source and unexecuted, while the telemetry items,
-the authorization policy, the mission content and the persistence layer are either gated on named
-product decisions or not yet written.
+The Aerora overlay is a **supervisory foundation that now builds, runs its tests and persists its
+own records, still waiting on vehicle data and on a deployment to turn enforcement on**: the state
+vocabulary, the service composition, the command decision point, the UI safety boundary, the
+persistence layer and the whole authorization chain are implemented and covered by the 48 registered
+tests, while the telemetry items, the mission content and the autonomy source interface remain gated
+on named product decisions. Authorization is built but deliberately not installed by default, so
+`isAuthorizationEnforced()` reports false until a deployment installs the chain — see
+[15 § 15](15-operator-identity-and-the-single-role-deployment.md).
