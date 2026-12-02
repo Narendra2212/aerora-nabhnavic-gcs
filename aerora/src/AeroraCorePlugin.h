@@ -89,6 +89,15 @@ public:
     /// Aerora's to remove.
     const QVariantList &toolBarIndicators() override;
 
+    /// Registers the Aerora settings group, which carries the `D-DAT-01` retention caps.
+    ///
+    /// The accessor name is `aeroraSettings` and that is not a free choice: `SettingsManager`
+    /// requires the camelCase stem of `Aerora.SettingsGroup.json` plus `Settings`, validates it
+    /// against `^[a-z_][A-Za-z0-9_]*$`, and rejects it on collision with a built-in group. A
+    /// rejected group is **deleted**, because the call takes ownership, so getting this name wrong
+    /// destroys the group silently at startup rather than failing loudly.
+    void registerCustomSettings(SettingsManager* settingsManager) override;
+
     /// Appends the registered complex mission item names to the base list (HO-TAB5-01).
     ///
     /// Required before the first extension registers rather than optional: MissionController

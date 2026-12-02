@@ -23,6 +23,7 @@
 #include "AeroraProvenance.h"
 #include "AeroraQmlOverrides.h"
 #include "AeroraRolePolicy.h"
+#include "AeroraSettings.h"
 #include "AeroraSigningKeyStore.h"
 #include "AeroraStorePaths.h"
 #include "AeroraVehicleIdentity.h"
@@ -32,6 +33,7 @@
 #include "MAVLinkSigningKeys.h"
 #include "QGCLoggingCategory.h"
 #include "QmlComponentInfo.h"
+#include "SettingsManager.h"
 #include "Vehicle.h"
 #include "aerora_credential_issuer.h"
 
@@ -277,6 +279,23 @@ const QVariantList &AeroraCorePlugin::toolBarIndicators()
     }();
 
     return indicators;
+}
+
+void AeroraCorePlugin::registerCustomSettings(SettingsManager* settingsManager)
+{
+    QGCCorePlugin::registerCustomSettings(settingsManager);
+
+    if (!settingsManager) {
+        qCWarning(AeroraCorePluginLog) << "no settings manager: the Aerora settings group is absent,"
+                                       << "so the D-DAT-01 retention caps have no values.";
+        return;
+    }
+
+    // The accessor must be the camelCase stem of Aerora.SettingsGroup.json plus "Settings".
+    // SettingsManager deletes a group whose name it rejects, so a typo here removes the retention
+    // caps without an error at the point of the mistake.
+    settingsManager->registerCustomSettingsGroup(QStringLiteral("aeroraSettings"),
+                                                 new AeroraSettings(settingsManager));
 }
 
 void AeroraCorePlugin::_installSigningKeyStore()

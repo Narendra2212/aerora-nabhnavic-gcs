@@ -52,6 +52,10 @@ include(${CMAKE_CURRENT_SOURCE_DIR}/src/Security/Security.cmake)
 # QGCFileHelper - so its include order is unconstrained. The per-table writers that will build on it
 # live in their own domain modules.
 include(${CMAKE_CURRENT_SOURCE_DIR}/src/Persistence/Persistence.cmake)
+# Settings carries the D-DAT-01 retention caps and depends on no overlay module - only core
+# SettingsGroup. Its Aerora.SettingsGroup.json is found by src/AppSettings/CMakeLists.txt globbing
+# ${QGC_CUSTOM_DIR}/src/Settings, not from this manifest, so the directory name is load-bearing.
+include(${CMAKE_CURRENT_SOURCE_DIR}/src/Settings/Settings.cmake)
 include(${CMAKE_CURRENT_SOURCE_DIR}/src/Telemetry/Telemetry.cmake)
 include(${CMAKE_CURRENT_SOURCE_DIR}/src/Vehicle/Vehicle.cmake)
 include(${CMAKE_CURRENT_SOURCE_DIR}/src/Mission/Mission.cmake)
@@ -179,6 +183,7 @@ list(
     _aerora_sources
     ${AERORA_SECURITY_SOURCES}
     ${AERORA_PERSISTENCE_SOURCES}
+    ${AERORA_SETTINGS_SOURCES}
     ${AERORA_TELEMETRY_SOURCES}
     ${AERORA_VEHICLE_SOURCES}
     ${AERORA_MISSION_SOURCES}
@@ -191,6 +196,7 @@ list(
     _aerora_include_directories
     ${AERORA_SECURITY_INCLUDE_DIRECTORIES}
     ${AERORA_PERSISTENCE_INCLUDE_DIRECTORIES}
+    ${AERORA_SETTINGS_INCLUDE_DIRECTORIES}
     ${AERORA_TELEMETRY_INCLUDE_DIRECTORIES}
     ${AERORA_VEHICLE_INCLUDE_DIRECTORIES}
     ${AERORA_MISSION_INCLUDE_DIRECTORIES}
@@ -262,6 +268,27 @@ if(AERORA_UI_QML_FILES)
 endif()
 
 # ----------------------------------------------------------------------------
+# Aerora settings fact metadata
+#
+# SettingsGroup resolves its metadata at runtime from ":/json/<name>.SettingsGroup.json"
+# (SettingsGroup.h:75), so Aerora.SettingsGroup.json has to sit at the /json prefix under its bare
+# name. src/Settings/CMakeLists.txt reaches the core groups with qgc_add_json_resources(), which
+# globs only its own directory, so an overlay group needs its own embedding.
+#
+# The alias is set here and not in the manifest for the same reason as the QML module above: source
+# file properties are directory-scoped and must be set where the resource is declared. Without it
+# the absolute path would land the file at /json/.../aerora/src/Settings/Aerora.SettingsGroup.json
+# and the lookup would miss.
+#
+# This is not registered on AeroraControlsModule: SettingsGroup reads it through the Qt resource
+# system on the application target, not through a QML module.
+# ----------------------------------------------------------------------------
+
+qgc_set_qt_resource_alias(${AERORA_SETTINGS_METADATA})
+
+qt_add_resources(${CMAKE_PROJECT_NAME} aerora_settings_metadata PREFIX "/json" FILES ${AERORA_SETTINGS_METADATA})
+
+# ----------------------------------------------------------------------------
 # QML override mirrors
 #
 # Registered on the application target rather than on AeroraControlsModule: these are documents the
@@ -329,6 +356,7 @@ if(QGC_BUILD_TESTING)
         _aerora_sources
         ${AERORA_SECURITY_TEST_SOURCES}
         ${AERORA_PERSISTENCE_TEST_SOURCES}
+        ${AERORA_SETTINGS_TEST_SOURCES}
         ${AERORA_TELEMETRY_TEST_SOURCES}
         ${AERORA_VEHICLE_TEST_SOURCES}
         ${AERORA_MISSION_TEST_SOURCES}
@@ -341,6 +369,7 @@ if(QGC_BUILD_TESTING)
         _aerora_include_directories
         ${AERORA_SECURITY_TEST_INCLUDE_DIRECTORIES}
         ${AERORA_PERSISTENCE_TEST_INCLUDE_DIRECTORIES}
+        ${AERORA_SETTINGS_TEST_INCLUDE_DIRECTORIES}
         ${AERORA_TELEMETRY_TEST_INCLUDE_DIRECTORIES}
         ${AERORA_VEHICLE_TEST_INCLUDE_DIRECTORIES}
         ${AERORA_MISSION_TEST_INCLUDE_DIRECTORIES}
@@ -368,6 +397,7 @@ if(QGC_BUILD_TESTING)
     add_qgc_test(AeroraReportedValueTest LABELS Unit)
     add_qgc_test(AeroraRolePolicyTest LABELS Unit)
     add_qgc_test(AeroraSecurityStatusTest LABELS Unit)
+    add_qgc_test(AeroraSettingsTest LABELS Unit)
     add_qgc_test(AeroraSigningKeyStoreTest LABELS Unit)
     add_qgc_test(AeroraSqliteAuditSinkTest LABELS Unit)
     add_qgc_test(AeroraTelemetryAttachmentTest LABELS Unit)
