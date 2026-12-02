@@ -516,9 +516,38 @@ gathered from a Windows-only leg, and it contradicts two parts of the recorded h
 | **It is not high-DPI scaling** | `QT_ENABLE_HIGHDPI_SCALING=0` does not clear it |
 | **`qoffscreend.dll` is in the call chain** | An `lldb` backtrace at `qt_assert` shows the offscreen plugin between Qt Gui frames, under `QmlUITestBase::startUI` → `runWithMockLink` → `AeroraVehicleConfigUITest::_aeroraSetupPagesRenderInTheConfigureView` |
 
+**It is a core defect, not an overlay one, and the blast radius is 25 tests.** Running
+`ctest -R "Settings"` on Windows fails `NTRIPSettingsUITest` and `RemoteIDSettingsUITest` with the
+same `0xc0000409`, and `VideoManagerInitTest` fails the same way. All three are upstream tests that
+derive from `QmlUITestBase` and contain no Aerora code. `ctest -R UITest -N` reports **25**
+registered, matching the "~25 `QmlUITestBase` tests" the exclusion note estimates. So the three
+Aerora suites under `if(NOT WIN32)` are not a special case: every `QmlUITestBase` test is unusable
+on Windows, which is why the note is right that this is a shared-harness fix.
+
 **Why it stops there.** The Qt binaries on this host ship no PDBs, so every frame inside Qt resolves
 only to the nearest export and the overflowing conversion cannot be named. Going further needs a Qt
 build with debug symbols, which is a host change rather than a code change.
+
+### 4.6 `ctest -L Unit` on Windows is not a baseline, and reads as 15 regressions
+
+Recorded because the first person to run the full `Unit` label locally on Windows will conclude they
+broke something. `ctest -L Unit` reports **15 failures of 368**, and there is no green state to
+compare against: `.github/workflows/windows.yml:190` runs `include-labels: Portable`, and none of
+the failing tests carries that label — `MAVLinkSigningKeyStoreTest` is `Unit MAVLink`,
+`MavCommandAuthorizationTest` is `Unit Vehicle`, `QGCCompressionTest` and `PlatformTest` are
+`Unit Utilities`. **These tests have never run on Windows in this project.**
+
+The failures span Bluetooth, TLS, compression, archives, GPS, geotagging, platform and two CMake
+self-tests, which is the spread of an unexercised configuration rather than of one cause. Two are
+the `R7-24` harness abort above. One is not a failure at all:
+
+| Test | What it actually is |
+| --- | --- |
+| `JsonResourceAuditTest` | **Passes, in 193 s, against a 60 s per-test `TIMEOUT`.** It parses every resource JSON once per translation file, which a Debug build on this host cannot finish in time. `--timeout` on the command line does not help, because the per-test property wins |
+
+What this means in practice: `ctest -R '^Aerora'` is the signal on Windows and it is **45 of 45
+green**. The `Unit` label is not, and a local Windows run of it needs a recorded baseline before any
+of its failures can be attributed to a change.
 
 **A reproduction caveat that cost a wrong conclusion.** Invoking the binary as
 `QGroundControl.exe --unittest:<name>` by hand reproduces `0xC0000409` for tests that **pass** under
