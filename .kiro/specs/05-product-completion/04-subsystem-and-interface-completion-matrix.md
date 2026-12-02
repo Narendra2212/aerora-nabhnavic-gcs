@@ -546,8 +546,26 @@ Three things were needed to get there, none of them in overlay logic:
 | `CMAKE_DISABLE_PRECOMPILE_HEADERS=ON` | Two generated TUs, `mocs_compilation.cpp` and `qgroundcontrol_qmltyperegistrations.cpp`, died with `C1001` at `msc1.cpp:1589`. Reproduced identically at `-j8`, `-j2` and `-j1`, so not memory contention. A host setting, not a repo change |
 | Two missing includes | `AeroraStoreRetention.h` used `qint64` with no `QtCore` include; `NMEASourceManagerTest.cc` declared `QSignalSpy` members without `QtTest/QSignalSpy`. Both compiled only because `src/pch.h` carries `QtCore/QtGlobal` and `cmake_pch.hxx` adds `QtTest/QTest` |
 
-The predictions below are kept for the record. **`qmllint` is still not run**, and the `AeroraMissionTest.cc`
-row has since been fixed — that suite now passes.
+### `qmllint` has now run, and the prediction below was wrong
+
+All 21 overlay QML files **pass** `python tools/analyze.py --tool qmllint aerora`. The warnings it
+reports are `unqualified` access to singletons and attached types (`ScreenTools`, `Text.WordWrap`),
+which is the codebase norm rather than an overlay problem: `src/FlyView` alone reports 1474 of them.
+
+**`--qml-build` cannot lint this overlay from source, and its errors there are artefacts.** Run
+against `aerora/src/`, strict mode reports `AeroraStateText was not found` and `AeroraSelfReportRow
+was not found`. Both types exist. The cause is layout: the overlay's pages live in
+`src/UI/Screens/` and its controls in `src/UI/Controls/`, but `qgc_set_qt_resource_alias()` flattens
+every file into one module directory, so the pages reach the controls through the implicit
+same-directory import — which is exactly what the source tree does not have. Linting the built
+module instead resolves both types and leaves only `QColor` `unresolved-type` warnings, which come
+from `QGCPalette` exposing `QColor` non-declaratively and are upstream's:
+
+```text
+qmllint -I build/<dir>/qml build/<dir>/qml/Aerora/Controls/<Name>.qml
+```
+
+The `AeroraMissionTest.cc` row below has since been fixed — that suite now passes.
 
 ### The original expectations
 
