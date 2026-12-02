@@ -496,9 +496,36 @@ nothing about the three tests that exercise the Fly view overlay.
 An uncommitted change to `test/VideoManager/GStreamer/CMakeLists.txt` was found in the tree,
 authored by that other session and belonging to nobody now. It adds the
 `QGC_ENABLE_GST_VIDEOSTREAMING` guard that the §1.1 notes describe as the fix for the ten
-`LNK2019`s, and it is almost certainly what let the 25 November build link. It is **left
-uncommitted and preserved at `~/gstreamer-guard.patch`**, because it is a core edit outside
-`aerora/` that this workstream did not author and should not publish.
+`LNK2019`s, and it is almost certainly what let the 25 November build link. **It has since been
+committed by its author** as `d93615afe`, with the reasoning that moc's `qt_metacall` references
+slot definitions that do not exist when the backend is off, and that MSVC caps the reported count at
+ten, which is why it read as a narrow D3D fault. The copy at `~/gstreamer-guard.patch` is therefore
+redundant.
+
+### 4.5 `R7-24` evidence: the harness abort is not offscreen-only, and not a size-hint overflow
+
+`aerora/CMakeLists.txt` records that fixing this "means fixing the shared harness, which is a core
+change on evidence this overlay cannot gather from a Windows-only leg." That evidence has now been
+gathered from a Windows-only leg, and it contradicts two parts of the recorded hypothesis.
+
+| Finding | Evidence |
+| --- | --- |
+| **The abort is at window exposure, not partway through the scene boot** | `QmlUITestBase.cc:155`, which is `QVERIFY(QTest::qWaitForWindowExposed(_window))`. The scene loads, `rootObjects()` is non-empty and the `QQuickWindow` casts successfully on the three lines before it |
+| **It is not specific to the offscreen platform** | The recorded note says it "aborts partway through the scene boot on the Windows offscreen platform". It fails identically under the **native** `windows` platform: same `ASSERT: "value < maximalPlusOne"`, same `0xC0000409`. The exclusion is therefore narrower than the defect |
+| **It is not an unbounded or zero window size**, despite the two `QPlatformWindow::propagateSizeHints()` warnings immediately prior | Instrumenting `startUI()` to log geometry before the wait reports `QRect(2,105 800x590)` — a sane window. The `qnumeric.h:523` float-to-int saturation is overflowing on something else |
+| **It is not high-DPI scaling** | `QT_ENABLE_HIGHDPI_SCALING=0` does not clear it |
+| **`qoffscreend.dll` is in the call chain** | An `lldb` backtrace at `qt_assert` shows the offscreen plugin between Qt Gui frames, under `QmlUITestBase::startUI` → `runWithMockLink` → `AeroraVehicleConfigUITest::_aeroraSetupPagesRenderInTheConfigureView` |
+
+**Why it stops there.** The Qt binaries on this host ship no PDBs, so every frame inside Qt resolves
+only to the nearest export and the overflowing conversion cannot be named. Going further needs a Qt
+build with debug symbols, which is a host change rather than a code change.
+
+**A reproduction caveat that cost a wrong conclusion.** Invoking the binary as
+`QGroundControl.exe --unittest:<name>` by hand reproduces `0xC0000409` for tests that **pass** under
+CTest, including `AeroraStorePathsTest`. The missing pieces are `--allow-multiple` and CTest's
+environment block, `QT_QUICK_BACKEND=software` and the per-test `TMPDIR` among them. Copy the
+`add_test` line out of `CTestTestfile.cmake` verbatim; a hand-rolled invocation produces a false
+positive that looks exactly like this bug.
 
 ## 5. Risks the overlay already mitigates
 
