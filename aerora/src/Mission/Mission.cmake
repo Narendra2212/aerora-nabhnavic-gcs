@@ -193,6 +193,4 @@ set(AERORA_MISSION_TEST_INCLUDE_DIRECTORIES ${AERORA_MISSION_TEST_DIR} ${CMAKE_S
 )
 
 # CTest names, so the aggregation point can register them without reading this file.
-set(AERORA_MISSION_TEST_NAMES AeroraMissionTest AeroraMissionSyncTest AeroraPlanBridgeTest
-                              AeroraSurfaceObstructionTest
-)
+set(AERORA_MISSION_TEST_NAMES AeroraMissionTest AeroraMissionSyncTest AeroraPlanBridgeTest AeroraSurfaceObstructionTest)
