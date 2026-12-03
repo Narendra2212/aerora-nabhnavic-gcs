@@ -798,6 +798,51 @@ which is the trust-anchor concern of section 13 and `F3.1-01`, not a property th
 on its own. Whether the cached credential is held in memory only or persisted is left open and is a
 `P7-DAT-002` question; the type is correct either way.
 
+## 16. When enforcement becomes the shipped default
+
+Decided by the owner: **enforcement stays a deployment-time installation, and does not become the
+shipped default until every condition below holds.** Recorded because the alternative is worse than
+either answer. Leaving it unwritten left `isAuthorizationEnforced()` false with no statement of what
+would change that, which made `SCR-SEC-02` and `SCR-VEH-05` permanently ambiguous and left
+`P7-FLY-004` prohibiting every operator action control with no end condition. A prohibition with no
+release criterion is indistinguishable from an abandoned one.
+
+### Why not now
+
+`AeroraCommandAuthorizer::isFullyConfigured()` reads three installables and all three exist and are
+verified, and `AeroraOperationGate` resolves the entry-not-continuation problem that blocked them.
+The remaining obstacle is not code. Installing the chain by default makes the station **deny arm**
+on any deployment where a credential has not been provisioned, because the authorizer denies an
+unauthenticated command. A station that cannot arm is a station that cannot fly, and that failure
+would arrive at the aircraft rather than at a build.
+
+### The conditions
+
+Enforcement becomes the shipped default when **all four** hold. Each is observable, so none of them
+is a judgement call:
+
+| # | Condition | Why it gates |
+| --- | --- | --- |
+| 1 | A credential provisioning path exists and is documented for all five target platforms | Without it, enforcement denies arm on a correctly installed station. This is the binding one |
+| 2 | `AeroraPlatformKeyProtector` has a backend on the platforms being shipped | The chain authenticates against a credential whose signing key is currently stored unprotected at rest, as in stock QGC. Enforcing authorization over an unprotected key asserts a boundary the key store does not hold — §13, `F3.1-01`, `R-005` |
+| 3 | `AeroraOperationGate` is wired into the live command path and observed, not only unit-tested | The gate is what prevents a mid-flight expiry denying continuation. Its state machine is verified; the wiring is staged. An unwired gate means answer 1's rule holds in tests and not in flight |
+| 4 | A deployment has run with the chain installed through a full operation, entry to exit, on hardware | The first time enforcement meets a real credential clock, a real link and a real arm sequence must not be a customer's first flight |
+
+Condition 4 is the one that cannot be shortcut. Conditions 1 to 3 are engineering and can be
+scheduled; condition 4 is evidence and takes an operation to produce.
+
+### What this releases, and what it does not
+
+Closing these does **not** retroactively authorise operator action controls. `P7-FLY-004` requires
+an authorized command path, and an authorized command path is what conditions 1 to 4 produce — so
+the prohibition lifts as a consequence rather than needing a separate decision. `SCR-SEC-02` and
+`SCR-VEH-05` are released by `DG-ROL` already and can be built against the current read-only
+posture; what they cannot do until then is offer a control that changes it.
+
+Until all four hold, `isAuthorizationEnforced()` reporting **false is the correct behaviour and not
+a defect**, and `AeroraSecurityStatus` exists so the station can say so rather than imply a
+protection it does not have.
+
 ## Status vocabulary
 
 Defined programme-wide in [00-README.md](00-README.md#status-vocabulary). This document redefines
