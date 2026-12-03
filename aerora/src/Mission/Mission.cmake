@@ -133,9 +133,27 @@ set(AERORA_MISSION_SOURCES
     ${AERORA_MISSION_DIR}/AeroraMissionValidator.h
     ${AERORA_MISSION_DIR}/AeroraPlanBridge.cc
     ${AERORA_MISSION_DIR}/AeroraPlanBridge.h
+    ${AERORA_MISSION_DIR}/AeroraSurfaceObstruction.cc
+    ${AERORA_MISSION_DIR}/AeroraSurfaceObstruction.h
 )
 
 set(AERORA_MISSION_INCLUDE_DIRECTORIES ${AERORA_MISSION_DIR})
+
+# ----------------------------------------------------------------------------
+# Fact metadata resource
+#
+# AeroraSurfaceObstruction and the Surface Coverage item both read their units and decimal places
+# from this file at runtime through ":/json/AeroraSurfaceCoverage.SettingsGroup.json", so it has to
+# reach the /json prefix under its bare name. Nothing embeds it otherwise: src/Settings only globs
+# its own directory, and src/AppSettings only globs ${QGC_CUSTOM_DIR}/src/Settings, which this is
+# not. Exported for the aggregation point to alias and embed.
+#
+# Omitting it is not a build error. FactMetaData::createMapFromJsonFile() would return an empty map,
+# every SettingsFact would be constructed from a null FactMetaData, and the failure would surface as
+# a parameter with no units at runtime rather than as a compile error.
+# ----------------------------------------------------------------------------
+
+set(AERORA_MISSION_METADATA ${AERORA_MISSION_DIR}/AeroraSurfaceCoverage.SettingsGroup.json)
 
 # No extra library. The mission module uses only QtCore, QtQml integration macros, and the
 # QGroundControl headers the application target already carries.
@@ -164,6 +182,8 @@ set(AERORA_MISSION_TEST_SOURCES
     ${AERORA_MISSION_TEST_DIR}/AeroraMissionTest.h
     ${AERORA_MISSION_TEST_DIR}/AeroraPlanBridgeTest.cc
     ${AERORA_MISSION_TEST_DIR}/AeroraPlanBridgeTest.h
+    ${AERORA_MISSION_TEST_DIR}/AeroraSurfaceObstructionTest.cc
+    ${AERORA_MISSION_TEST_DIR}/AeroraSurfaceObstructionTest.h
 )
 
 set(AERORA_MISSION_TEST_INCLUDE_DIRECTORIES ${AERORA_MISSION_TEST_DIR} ${CMAKE_SOURCE_DIR}/test
@@ -171,4 +191,6 @@ set(AERORA_MISSION_TEST_INCLUDE_DIRECTORIES ${AERORA_MISSION_TEST_DIR} ${CMAKE_S
 )
 
 # CTest names, so the aggregation point can register them without reading this file.
-set(AERORA_MISSION_TEST_NAMES AeroraMissionTest AeroraMissionSyncTest AeroraPlanBridgeTest)
+set(AERORA_MISSION_TEST_NAMES AeroraMissionTest AeroraMissionSyncTest AeroraPlanBridgeTest
+                              AeroraSurfaceObstructionTest
+)

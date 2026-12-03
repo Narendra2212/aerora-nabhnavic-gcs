@@ -284,9 +284,13 @@ endif()
 # system on the application target, not through a QML module.
 # ----------------------------------------------------------------------------
 
-qgc_set_qt_resource_alias(${AERORA_SETTINGS_METADATA})
+qgc_set_qt_resource_alias(${AERORA_SETTINGS_METADATA} ${AERORA_MISSION_METADATA})
 
-qt_add_resources(${CMAKE_PROJECT_NAME} aerora_settings_metadata PREFIX "/json" FILES ${AERORA_SETTINGS_METADATA})
+qt_add_resources(
+    ${CMAKE_PROJECT_NAME} aerora_settings_metadata
+    PREFIX "/json"
+    FILES ${AERORA_SETTINGS_METADATA} ${AERORA_MISSION_METADATA}
+)
 
 # ----------------------------------------------------------------------------
 # QML override mirrors
@@ -499,6 +503,7 @@ if(QGC_BUILD_TESTING)
     add_qgc_test(AeroraVehicleLifecycleTest LABELS Integration Vehicle)
     add_qgc_test(AeroraVehicleStoreTest LABELS Unit)
     add_qgc_test(AeroraMissionTest LABELS Unit MissionManager)
+    add_qgc_test(AeroraSurfaceObstructionTest LABELS Unit MissionManager)
     add_qgc_test(AeroraMissionSyncTest LABELS Integration Vehicle MissionManager)
     add_qgc_test(AeroraPlanBridgeTest LABELS Integration Vehicle MissionManager)
     add_qgc_test(AeroraPayloadModelTest LABELS Unit)
