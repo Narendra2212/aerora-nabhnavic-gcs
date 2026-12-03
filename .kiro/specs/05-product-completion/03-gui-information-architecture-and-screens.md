@@ -644,6 +644,25 @@ JSON stem plus `Settings` (so `Aerora.SettingsGroup.json` → `aeroraSettings`),
 deleted**, because the call takes ownership. Getting the name wrong destroys the group silently at
 startup.
 
+#### `SCR-SET-01` is built and reachable, and is still not `VERIFIED`
+
+The group, the page and the page-list entry all exist: `aerora/src/Settings/Aerora.SettingsGroup.json`
+carries the two `D-DAT-01` retention caps, `AeroraSettings` registers under `aeroraSettings`, and
+`aerora/src/AppSettings/pages/` supplies the page definition plus a `SettingsPages.json` overlay
+entry, so the page generates as `AeroraGeneralSettings.qml` and appears in `SettingsPagesModel.qml`.
+`AeroraSettingsTest` asserts the accessor resolves, both signed defaults, their units, that the page
+is in resources binding both facts, and that the model references it.
+
+**It stays in the undelivered count anyway, because none of that is an observation.** `VERIFIED`
+here means navigated to and drawn in a booted window, which needs a `QmlUITestBase` test — and
+every one of those is unusable on Windows under `R7-24` ([08 § 4.5](08-risk-register-and-open-decisions.md)).
+The render observation has to come from the Linux leg, so the status column is unchanged rather than
+promoted on structural evidence.
+
+The same split applies to `SCR-SET-03`: `AeroraProductProfile` and `AeroraProfileRegistry` already
+exist to back it, but no decision names the settings a profile page would carry, so its content
+would be invention rather than delivery.
+
 ### Simulation — 1 screen
 
 | ID | Screen | Class | Seam | Status | Owner | Blocked by |
