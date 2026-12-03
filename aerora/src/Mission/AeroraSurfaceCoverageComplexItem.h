@@ -1,5 +1,7 @@
 #pragma once
 
+#include <cmath>
+
 #include <QtCore/QList>
 #include <QtCore/QMap>
 #include <QtCore/QString>
@@ -61,78 +63,98 @@ public:
     /// \param flyView          true when created for the Fly View, which is read-only.
     /// \param kmlOrSHPFile     Accepted for signature compatibility with the upstream factory and
     ///                         not read: a worked surface is drawn rather than imported.
-    AeroraSurfaceCoverageComplexItem(PlanMasterController *masterController,
-                                     bool flyView,
-                                     const QString &kmlOrSHPFile = QString());
+    AeroraSurfaceCoverageComplexItem(PlanMasterController* masterController, bool flyView,
+                                     const QString& kmlOrSHPFile = QString());
     ~AeroraSurfaceCoverageComplexItem() override;
 
-    Q_PROPERTY(QGCMapPolygon *surfacePolygon READ surfacePolygon CONSTANT)
-    Q_PROPERTY(QmlObjectListModel *obstructions READ obstructions CONSTANT)
+    Q_PROPERTY(QGCMapPolygon* surfacePolygon READ surfacePolygon CONSTANT)
+    Q_PROPERTY(QmlObjectListModel* obstructions READ obstructions CONSTANT)
 
-    Q_PROPERTY(Fact *workingDistance READ workingDistance CONSTANT)
-    Q_PROPERTY(Fact *passInterval READ passInterval CONSTANT)
-    Q_PROPERTY(Fact *actionInterval READ actionInterval CONSTANT)
-    Q_PROPERTY(Fact *surfaceHeight READ surfaceHeight CONSTANT)
-    Q_PROPERTY(Fact *startAltitude READ startAltitude CONSTANT)
-    Q_PROPERTY(Fact *entryAltitude READ entryAltitude CONSTANT)
-    Q_PROPERTY(Fact *passSpeed READ passSpeed CONSTANT)
-    Q_PROPERTY(Fact *passDirection READ passDirection CONSTANT)
-    Q_PROPERTY(Fact *capabilityRequired READ capabilityRequired CONSTANT)
+    Q_PROPERTY(Fact* workingDistance READ workingDistance CONSTANT)
+    Q_PROPERTY(Fact* passInterval READ passInterval CONSTANT)
+    Q_PROPERTY(Fact* actionInterval READ actionInterval CONSTANT)
+    Q_PROPERTY(Fact* surfaceHeight READ surfaceHeight CONSTANT)
+    Q_PROPERTY(Fact* startAltitude READ startAltitude CONSTANT)
+    Q_PROPERTY(Fact* entryAltitude READ entryAltitude CONSTANT)
+    Q_PROPERTY(Fact* passSpeed READ passSpeed CONSTANT)
+    Q_PROPERTY(Fact* passDirection READ passDirection CONSTANT)
+    Q_PROPERTY(Fact* capabilityRequired READ capabilityRequired CONSTANT)
 
     /// The worked surface: a ground footprint extruded vertically by surfaceHeight.
-    QGCMapPolygon *surfacePolygon() { return &_surfacePolygon; }
+    QGCMapPolygon* surfacePolygon() { return &_surfacePolygon; }
 
     /// Zero or more exclusions, each carrying its own height and clearance.
     ///
     /// A list rather than a flag because the product range needs several per surface, and because
     /// clearance is per obstruction: a cable tray and a window ledge do not warrant the same
     /// standoff.
-    QmlObjectListModel *obstructions() { return &_obstructions; }
+    QmlObjectListModel* obstructions() { return &_obstructions; }
 
-    Fact *workingDistance() { return &_workingDistanceFact; }
-    Fact *passInterval() { return &_passIntervalFact; }
-    Fact *actionInterval() { return &_actionIntervalFact; }
-    Fact *surfaceHeight() { return &_surfaceHeightFact; }
-    Fact *startAltitude() { return &_startAltitudeFact; }
-    Fact *entryAltitude() { return &_entryAltitudeFact; }
-    Fact *passSpeed() { return &_passSpeedFact; }
-    Fact *passDirection() { return &_passDirectionFact; }
-    Fact *capabilityRequired() { return &_capabilityRequiredFact; }
+    Fact* workingDistance() { return &_workingDistanceFact; }
+
+    Fact* passInterval() { return &_passIntervalFact; }
+
+    Fact* actionInterval() { return &_actionIntervalFact; }
+
+    Fact* surfaceHeight() { return &_surfaceHeightFact; }
+
+    Fact* startAltitude() { return &_startAltitudeFact; }
+
+    Fact* entryAltitude() { return &_entryAltitudeFact; }
+
+    Fact* passSpeed() { return &_passSpeedFact; }
+
+    Fact* passDirection() { return &_passDirectionFact; }
+
+    Fact* capabilityRequired() { return &_capabilityRequiredFact; }
 
     // Overrides from ComplexMissionItem
     QString patternName() const override { return tr(canonicalName); }
+
     double minAMSLAltitude() const override;
     double maxAMSLAltitude() const override;
     double complexDistance() const override;
-    bool load(const QJsonObject &complexObject, int sequenceNumber, QString &errorString) override;
-    double greatestDistanceTo(const QGeoCoordinate &other) const override;
+    bool load(const QJsonObject& complexObject, int sequenceNumber, QString& errorString) override;
+    double greatestDistanceTo(const QGeoCoordinate& other) const override;
 
     // Overrides from VisualMissionItem
     bool dirty() const override { return _dirty; }
+
     bool isSimpleItem() const override { return false; }
+
     bool isStandaloneCoordinate() const override { return false; }
+
     bool specifiesCoordinate() const override { return true; }
+
     bool specifiesAltitudeOnly() const override { return false; }
+
     QString commandDescription() const override { return tr(canonicalName); }
+
     QString commandName() const override { return tr(canonicalName); }
+
     QString abbreviation() const override { return tr("SC"); }
+
     QGeoCoordinate coordinate() const override;
     QGeoCoordinate entryCoordinate() const override;
     QGeoCoordinate exitCoordinate() const override;
     double editableAlt() const override;
     double amslEntryAlt() const override;
     double amslExitAlt() const override;
+
     int sequenceNumber() const override { return _sequenceNumber; }
+
     double specifiedFlightSpeed() override;
     double specifiedGimbalYaw() override;
     double specifiedGimbalPitch() override;
+
     bool exitCoordinateSameAsEntry() const override { return false; }
+
     void setDirty(bool dirty) override;
-    void setCoordinate(const QGeoCoordinate &coordinate) override;
+    void setCoordinate(const QGeoCoordinate& coordinate) override;
     void setSequenceNumber(int sequenceNumber) override;
     int lastSequenceNumber() const override;
-    void save(QJsonArray &missionItems) override;
-    void appendMissionItems(QList<MissionItem *> &items, QObject *missionItemParent) override;
+    void save(QJsonArray& missionItems) override;
+    void appendMissionItems(QList<MissionItem*>& items, QObject* missionItemParent) override;
     void applyNewAltitude(double newAltitude) override;
     double additionalTimeDelay() const override;
 
@@ -153,8 +175,18 @@ public:
     /// one operator and is invisible to another.
     QString geoMapVisualQML() const override;
 
+    /// Number of stacked passes, derived from `surfaceHeight` and `passInterval`.
+    ///
+    /// Returns zero when either is zero, which is their issued state: no limit is settled for any
+    /// parameter, so an unconfigured item reports no passes rather than dividing by zero or
+    /// inventing one. Exposed to QML so the editor can say the plan has no passes rather than
+    /// presenting zeros as a configuration.
+    Q_PROPERTY(int layerCount READ layerCount NOTIFY layerCountChanged)
+
+    [[nodiscard]] int layerCount() const;
+
     /// Operator-visible pattern name, and what complexMissionItemNames() reports.
-    static constexpr const char *canonicalName = QT_TR_NOOP("Surface Coverage");
+    static constexpr const char* canonicalName = QT_TR_NOOP("Surface Coverage");
 
     /// The plan-file type key, permanent from the first saved plan.
     ///
@@ -162,27 +194,50 @@ public:
     /// changing this key silently orphans every saved plan: the operator sees a plan that loads
     /// without its pattern and no error saying why. The Aerora prefix is what keeps it from
     /// colliding with a present or future upstream pattern.
-    static constexpr const char *jsonComplexItemTypeValue = "AeroraSurfaceCoverage";
+    static constexpr const char* jsonComplexItemTypeValue = "AeroraSurfaceCoverage";
 
-    static constexpr const char *settingsGroup = "AeroraSurfaceCoverage";
+    static constexpr const char* settingsGroup = "AeroraSurfaceCoverage";
 
-    static constexpr const char *workingDistanceName = "WorkingDistance";
-    static constexpr const char *passIntervalName = "PassInterval";
-    static constexpr const char *actionIntervalName = "ActionInterval";
-    static constexpr const char *surfaceHeightName = "SurfaceHeight";
-    static constexpr const char *startAltitudeName = "StartAltitude";
-    static constexpr const char *entryAltitudeName = "EntryAltitude";
-    static constexpr const char *passSpeedName = "PassSpeed";
-    static constexpr const char *passDirectionName = "PassDirection";
-    static constexpr const char *capabilityRequiredName = "CapabilityRequired";
+    static constexpr const char* workingDistanceName = "WorkingDistance";
+    static constexpr const char* passIntervalName = "PassInterval";
+    static constexpr const char* actionIntervalName = "ActionInterval";
+    static constexpr const char* surfaceHeightName = "SurfaceHeight";
+    static constexpr const char* startAltitudeName = "StartAltitude";
+    static constexpr const char* entryAltitudeName = "EntryAltitude";
+    static constexpr const char* passSpeedName = "PassSpeed";
+    static constexpr const char* passDirectionName = "PassDirection";
+    static constexpr const char* capabilityRequiredName = "CapabilityRequired";
+
+signals:
+    void layerCountChanged();
+
+private slots:
+    void _setDirty();
+    void _polygonDirtyChanged(bool dirty);
+
+    /// Rebuilds the standoff path from the worked surface offset by `workingDistance`.
+    void _rebuildFlightPolygon();
+
+    void _updateLastSequenceNumber();
 
 private:
-    QMap<QString, FactMetaData *> _metaDataMap;
+    /// Altitude of the topmost pass, or `startAltitude` when no pass is configured.
+    [[nodiscard]] double _topPassAltitude() const;
+
+    void _clearObstructions();
+
+    QMap<QString, FactMetaData*> _metaDataMap;
 
     int _sequenceNumber = 0;
     bool _dirty = false;
 
     QGCMapPolygon _surfacePolygon;
+
+    /// The flown path: `_surfacePolygon` offset outward by `workingDistance`. Held separately so the
+    /// operator edits the asset outline and the aircraft flies the standoff, which are not the same
+    /// polygon. StructureScan separates them for the same reason.
+    QGCMapPolygon _flightPolygon;
+
     QmlObjectListModel _obstructions;
 
     SettingsFact _workingDistanceFact;
@@ -195,7 +250,6 @@ private:
     SettingsFact _passDirectionFact;
     SettingsFact _capabilityRequiredFact;
 
-    static constexpr const char *_jsonSurfacePolygonKey = "surfacePolygon";
-    static constexpr const char *_jsonObstructionsKey = "obstructions";
-
+    static constexpr const char* _jsonSurfacePolygonKey = "surfacePolygon";
+    static constexpr const char* _jsonObstructionsKey = "obstructions";
 };

@@ -133,6 +133,8 @@ set(AERORA_MISSION_SOURCES
     ${AERORA_MISSION_DIR}/AeroraMissionValidator.h
     ${AERORA_MISSION_DIR}/AeroraPlanBridge.cc
     ${AERORA_MISSION_DIR}/AeroraPlanBridge.h
+    ${AERORA_MISSION_DIR}/AeroraSurfaceCoverageComplexItem.cc
+    ${AERORA_MISSION_DIR}/AeroraSurfaceCoverageComplexItem.h
     ${AERORA_MISSION_DIR}/AeroraSurfaceObstruction.cc
     ${AERORA_MISSION_DIR}/AeroraSurfaceObstruction.h
 )

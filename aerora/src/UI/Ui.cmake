@@ -161,6 +161,9 @@ set(AERORA_UI_QML_FILES
     ${AERORA_UI_DIR}/Controls/AeroraOverlayValueRow.qml
     ${AERORA_UI_DIR}/Controls/AeroraSelfReportRow.qml
     ${AERORA_UI_DIR}/Controls/AeroraStateText.qml
+    ${AERORA_UI_DIR}/Controls/AeroraSurfaceCoverageEditor.qml
+    ${AERORA_UI_DIR}/Controls/AeroraSurfaceCoverageGeoMapVisual.qml
+    ${AERORA_UI_DIR}/Controls/AeroraSurfaceCoverageMapVisual.qml
     ${AERORA_UI_DIR}/Controls/AeroraTokenDisplay.qml
     ${AERORA_UI_DIR}/Controls/AeroraValueDisplay.qml
     ${AERORA_UI_DIR}/Indicators/AeroraEnforcementIndicator.qml
