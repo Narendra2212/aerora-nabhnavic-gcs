@@ -1,0 +1,29 @@
+{
+    "version": 1,
+    "fileType": "SettingsUI",
+    "groups": [
+        {
+            "heading": "Event log retention",
+            "keywords": [
+                "aerora",
+                "retention",
+                "events",
+                "event log",
+                "prune",
+                "pruning",
+                "storage",
+                "disk",
+                "history",
+                "audit"
+            ],
+            "controls": [
+                {
+                    "setting": "aeroraSettings.eventRetentionDays"
+                },
+                {
+                    "setting": "aeroraSettings.maxEventLogDiskSize"
+                }
+            ]
+        }
+    ]
+}

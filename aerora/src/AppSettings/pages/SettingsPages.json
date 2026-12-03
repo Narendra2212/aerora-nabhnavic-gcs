@@ -1,0 +1,13 @@
+{
+    "version": 1,
+    "fileType": "SettingsPages",
+    "pages": [
+        {
+            "comment": "SCR-SET-01. Appended rather than positioned: an insertAfter would reorder upstream's list for an overlay page, and the stock order is not Aerora's to rearrange. The qml output is AeroraGeneralSettings.qml and not AeroraSettings.qml on purpose: a QML type takes its name from the file basename, and AeroraSettings is already a QML_ELEMENT C++ type, so the stem would collide. Carries the D-DAT-01 retention caps today; further Aerora settings join this page as their decisions close.",
+            "name": "Aerora",
+            "qml": "AeroraGeneralSettings.qml",
+            "icon": "qrc:/InstrumentValueIcons/hard-drive.svg",
+            "pageDefinition": "Aerora.SettingsUI.json"
+        }
+    ]
+}
