@@ -26,6 +26,7 @@
 #include "AeroraSettings.h"
 #include "AeroraSigningKeyStore.h"
 #include "AeroraStorePaths.h"
+#include "AeroraSurfaceCoverageExtension.h"
 #include "AeroraVehicleIdentity.h"
 #include "AeroraVehicleServices.h"
 #include "AeroraVehicleStore.h"
@@ -64,6 +65,7 @@ void AeroraCorePlugin::init()
     _installSigningKeyStore();
     _installPersistence();
     _installAuthorizationChain();
+    _installMissionExtensions();
 
     if (!AeroraCommandAuthorizer::instance()->isFullyConfigured()) {
         qCWarning(AeroraCorePluginLog)
@@ -227,8 +229,12 @@ QVariantList AeroraCorePlugin::complexMissionItemNames(Vehicle *vehicle)
     // Appends rather than replaces, for the reason analyzePages() appends: the upstream patterns
     // are not Aerora to remove. The list is empty today because no extension is registered, so
     // this is behaviourally identical to the base until one is.
+    // operatorVisibleItemNames(), not complexMissionItemNames(). The latter is the registry's
+    // dispatch set and carries each item's plan-file key alongside its display name, because
+    // loading a saved plan dispatches on the key. Building the menu from it would offer the
+    // operator an internal identifier as a second pattern.
     const QStringList registered =
-        AeroraMissionExtensionRegistry::instance()->complexMissionItemNames();
+        AeroraMissionExtensionRegistry::instance()->operatorVisibleItemNames();
     for (const QString &name : registered) {
         QVariantMap entry;
         entry[QStringLiteral("canonicalName")] = name;
@@ -296,6 +302,27 @@ void AeroraCorePlugin::registerCustomSettings(SettingsManager* settingsManager)
     // caps without an error at the point of the mistake.
     settingsManager->registerCustomSettingsGroup(QStringLiteral("aeroraSettings"),
                                                  new AeroraSettings(settingsManager));
+}
+
+void AeroraCorePlugin::_installMissionExtensions()
+{
+    // Registered explicitly here rather than by static self-registration, which is the registry's
+    // own stated reason: a set assembled by static-initialisation order is unordered, unreviewable,
+    // and any name collision would resolve by link order.
+    //
+    // Leaked deliberately. The registry holds raw pointers for the process lifetime and has no
+    // unregister, so an extension outlives cleanup() by design; giving it a parent or a unique_ptr
+    // here would destroy it while the registry still pointed at it.
+    static AeroraSurfaceCoverageExtension surfaceCoverage;
+
+    if (!AeroraMissionExtensionRegistry::instance()->registerExtension(&surfaceCoverage)) {
+        // Registration refuses a duplicate id or a claimed item name, both of which are build
+        // configuration defects. Saying so is the point: without the item the Plan view offers no
+        // Aerora pattern and a saved plan containing one fails to load with only a warning.
+        qCWarning(AeroraCorePluginLog)
+            << "the Surface Coverage mission extension did not register:"
+            << "the Plan view will offer no Aerora pattern and a saved plan carrying one will not load.";
+    }
 }
 
 void AeroraCorePlugin::_installSigningKeyStore()

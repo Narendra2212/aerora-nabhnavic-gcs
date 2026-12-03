@@ -240,6 +240,13 @@ private:
     /// credential records nothing: turning off the audit trail must not turn off authorization.
     void _installAuthorizationChain();
 
+    /// Registers the Aerora mission extensions with `AeroraMissionExtensionRegistry`.
+    ///
+    /// Without this the Plan view offers no Aerora pattern and a saved plan carrying one fails to
+    /// load with only a warning, because `createComplexMissionItem()` returns nullptr for a type
+    /// nothing claims.
+    void _installMissionExtensions();
+
     void _installPersistence();
 
     /// The teardown `cleanup()` runs: clears the authorizer's sink reference, stops the audit

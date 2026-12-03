@@ -135,6 +135,8 @@ set(AERORA_MISSION_SOURCES
     ${AERORA_MISSION_DIR}/AeroraPlanBridge.h
     ${AERORA_MISSION_DIR}/AeroraSurfaceCoverageComplexItem.cc
     ${AERORA_MISSION_DIR}/AeroraSurfaceCoverageComplexItem.h
+    ${AERORA_MISSION_DIR}/AeroraSurfaceCoverageExtension.cc
+    ${AERORA_MISSION_DIR}/AeroraSurfaceCoverageExtension.h
     ${AERORA_MISSION_DIR}/AeroraSurfaceObstruction.cc
     ${AERORA_MISSION_DIR}/AeroraSurfaceObstruction.h
 )
@@ -184,6 +186,8 @@ set(AERORA_MISSION_TEST_SOURCES
     ${AERORA_MISSION_TEST_DIR}/AeroraMissionTest.h
     ${AERORA_MISSION_TEST_DIR}/AeroraPlanBridgeTest.cc
     ${AERORA_MISSION_TEST_DIR}/AeroraPlanBridgeTest.h
+    ${AERORA_MISSION_TEST_DIR}/AeroraSurfaceCoverageExtensionTest.cc
+    ${AERORA_MISSION_TEST_DIR}/AeroraSurfaceCoverageExtensionTest.h
     ${AERORA_MISSION_TEST_DIR}/AeroraSurfaceObstructionTest.cc
     ${AERORA_MISSION_TEST_DIR}/AeroraSurfaceObstructionTest.h
 )
@@ -194,5 +198,5 @@ set(AERORA_MISSION_TEST_INCLUDE_DIRECTORIES ${AERORA_MISSION_TEST_DIR} ${CMAKE_S
 
 # CTest names, so the aggregation point can register them without reading this file.
 set(AERORA_MISSION_TEST_NAMES AeroraMissionTest AeroraMissionSyncTest AeroraPlanBridgeTest
-                              AeroraSurfaceObstructionTest
+                              AeroraSurfaceCoverageExtensionTest AeroraSurfaceObstructionTest
 )

@@ -84,6 +84,17 @@ QStringList AeroraMissionExtensionRegistry::complexMissionItemNames() const
     return names;
 }
 
+QStringList AeroraMissionExtensionRegistry::operatorVisibleItemNames() const
+{
+    QStringList names;
+
+    for (const AeroraMissionExtension *const extension : _extensions) {
+        names.append(extension->operatorVisibleItemNames());
+    }
+
+    return names;
+}
+
 ComplexMissionItem *AeroraMissionExtensionRegistry::createComplexMissionItem(const QString &canonicalName,
                                                                              PlanMasterController *masterController,
                                                                              bool flyView)

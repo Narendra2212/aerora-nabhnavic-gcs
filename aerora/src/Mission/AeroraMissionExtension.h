@@ -61,6 +61,24 @@ public:
     /// provides none.
     [[nodiscard]] virtual QStringList complexMissionItemNames() const = 0;
 
+    /// The subset of complexMissionItemNames() that is an operator-visible pattern name.
+    ///
+    /// Two different callers read the name list and they need different halves of it, which is why
+    /// this exists. `MissionController::insertComplexMissionItem()` passes the name an operator
+    /// picked from the Plan view pattern menu; loading a saved plan passes
+    /// `itemObject[jsonComplexItemTypeKey]`, the plan-file key. Upstream handles both by matching
+    /// `canonicalName || jsonComplexItemTypeValue` per item, so an extension has to claim both
+    /// names or one of the two paths breaks: claim only the display name and every saved plan fails
+    /// to load, claim only the plan key and the menu offers an internal identifier.
+    ///
+    /// Claiming both fixes dispatch and puts the plan key in the pattern menu as a second entry.
+    /// This separates the two uses so it does not: the registry dispatches on
+    /// complexMissionItemNames() and the menu is built from this.
+    ///
+    /// The default returns every name, which is what an extension whose names are all
+    /// operator-visible wants and keeps this additive.
+    [[nodiscard]] virtual QStringList operatorVisibleItemNames() const { return complexMissionItemNames(); }
+
     /// Creates the complex item registered under @a canonicalName.
     ///
     /// @return The new item, or nullptr when @a canonicalName is not one of
@@ -107,8 +125,14 @@ public:
     [[nodiscard]] QStringList extensionIds() const;
 
     /// @return Every complex mission item name across all extensions, in registration order.
-    ///         Empty when no extension provides any.
+    ///         Empty when no extension provides any. This is the dispatch set, so it carries both
+    ///         the display names and the plan-file keys.
     [[nodiscard]] QStringList complexMissionItemNames() const;
+
+    /// @return Only the operator-visible pattern names, in registration order. This is what the
+    ///         Plan view pattern menu is built from; see
+    ///         AeroraMissionExtension::operatorVisibleItemNames().
+    [[nodiscard]] QStringList operatorVisibleItemNames() const;
 
     /// Creates the complex item registered under @a canonicalName.
     ///
