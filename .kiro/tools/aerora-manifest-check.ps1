@@ -73,6 +73,44 @@ foreach ($m in $manifests) {
         if ($clean.StartsWith('#')) { continue }
         if ($clean -match '^set\(\s*([A-Z0-9_]+)\s*$') { $listVar = $Matches[1]; continue }
         if ($clean -eq ')') { $listVar = ''; continue }
+
+        # A set() carrying one or more paths on the same line as the list name, whether or not it
+        # closes there. cmake-format produces both shapes: it collapses a short list onto one line
+        # entirely, and for a longer one it puts the first path beside the name and aligns the rest
+        # underneath. A manifest written one-file-per-line becomes one of these the first time the
+        # formatter runs over it.
+        #
+        # Parsing only the one-path-per-line form silently loses every declaration in such a list,
+        # which reads here as the source being undeclared - and an undeclared source compiles into
+        # nothing, which is the failure this whole check exists to catch. The two gates conflicted
+        # directly before this: satisfying cmake-format broke check 2, and satisfying check 2 broke
+        # cmake-format.
+        if ($clean -match '^set\(\s*([A-Z0-9_]+)\s+(.+?)\s*(\))?\s*$') {
+            $inlineListVar = $Matches[1]
+            $closedHere = $Matches[3] -eq ')'
+
+            # Not closed on this line, so following lines belong to the same list and checks 3 and
+            # 8 need to know which one.
+            if (-not $closedHere) { $listVar = $inlineListVar }
+
+            foreach ($token in ($Matches[2] -split '\s+')) {
+                if ($token -notmatch '^\$\{([A-Z0-9_]+)\}/(.+\.(cc|h|qml))$') { continue }
+                $inlineBase = $vars[$Matches[1]]
+                if (-not $inlineBase) { continue }
+
+                $entryCount++
+                $inlineResolved = [System.IO.Path]::GetFullPath((Join-Path $inlineBase $Matches[2]))
+                [void]$declared.Add($inlineResolved)
+                if (-not $declaredOrigins.ContainsKey($inlineResolved)) { $declaredOrigins[$inlineResolved] = @() }
+                $declaredOrigins[$inlineResolved] += ("{0}:{1}" -f $m.Name, $inlineListVar)
+                if (-not (Test-Path $inlineResolved)) {
+                    Write-Output ("  MISSING  {0}  (declared in {1})" -f $token, $m.Name)
+                    $problems++
+                }
+            }
+            continue
+        }
+
         if ($clean -notmatch '^\$\{([A-Z0-9_]+)\}/(.+\.(cc|h|qml))\s*$') { continue }
         $varName = $Matches[1]
         $relative = $Matches[2]
@@ -268,6 +306,14 @@ foreach ($path in ($declaredOrigins.Keys | Sort-Object)) {
         $listVar = ($origin -split ':', 2)[1]
         if ($listVar -eq '<inline>' -or $listVar -eq '<no list>') { continue }
         $isQmlList = $listVar.EndsWith('_QML_FILES')
+
+        # A third list kind, alongside *_SOURCES and *_QML_FILES: an override entry. These .qml
+        # files are registered on the application target under the /Aerora resource prefix with
+        # their stock nested path preserved, so they are deliberately not QML module members and
+        # the *_QML_FILES rule does not apply to them. AeroraQmlOverrides reaches them by resource
+        # path, not by type name.
+        if ($listVar -match '_OVERRIDE_') { continue }
+
         if ($ext -eq 'qml' -and -not $isQmlList) {
             Write-Output ("  WRONG LIST  {0}  in {1}  (.qml outside a *_QML_FILES list is not a QML module member)" -f
                 $path.Replace("$root\", ''), $origin)
