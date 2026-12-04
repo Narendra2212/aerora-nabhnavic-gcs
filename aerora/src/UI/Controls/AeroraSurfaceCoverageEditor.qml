@@ -97,9 +97,9 @@ Rectangle {
             font.bold: true
         }
 
-        FactTextField {
+        FactTextFieldGrid {
             Layout.fillWidth: true
-            fact: root.missionItem ? root.missionItem.capabilityRequired : null
+            factList: root.missionItem ? [ root.missionItem.capabilityRequired ] : []
         }
 
         QGCLabel {

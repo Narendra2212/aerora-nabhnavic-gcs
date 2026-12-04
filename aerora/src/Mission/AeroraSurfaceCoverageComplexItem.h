@@ -196,6 +196,15 @@ public:
     /// colliding with a present or future upstream pattern.
     static constexpr const char* jsonComplexItemTypeValue = "AeroraSurfaceCoverage";
 
+    /// Plan-file schema version for this item's object.
+    ///
+    /// A class constant rather than one local to the implementation, so it sits with the plan-file
+    /// key it versions and carries a qualified name in the Gate_Register's contract surface.
+    /// Bumped only on a breaking change to the keys `save()` writes: `load()` refuses a version it
+    /// does not know, because a plan that loads with the wrong shape is worse than one that
+    /// refuses.
+    static constexpr int planFileVersion = 1;
+
     static constexpr const char* settingsGroup = "AeroraSurfaceCoverage";
 
     static constexpr const char* workingDistanceName = "WorkingDistance";

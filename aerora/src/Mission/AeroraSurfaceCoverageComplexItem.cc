@@ -16,10 +16,6 @@ QGC_LOGGING_CATEGORY(AeroraSurfaceCoverageLog, "aerora.mission.surfacecoverage")
 
 namespace {
 
-/// Plan-file version. Bumped only on a breaking change to the keys below, because a saved plan that
-/// loads with the wrong shape is worse than one that refuses.
-constexpr int kPlanFileVersion = 1;
-
 /// Mission items a single pass layer contributes: one waypoint per flight-polygon vertex, plus one
 /// to close the loop back to the first.
 int itemsPerLayer(int vertexCount)
@@ -337,7 +333,7 @@ void AeroraSurfaceCoverageComplexItem::save(QJsonArray& missionItems)
 {
     QJsonObject saveObject;
 
-    saveObject[JsonParsing::jsonVersionKey] = kPlanFileVersion;
+    saveObject[JsonParsing::jsonVersionKey] = planFileVersion;
     saveObject[VisualMissionItem::jsonTypeKey] = VisualMissionItem::jsonTypeComplexItemValue;
     saveObject[ComplexMissionItem::jsonComplexItemTypeKey] = jsonComplexItemTypeValue;
 
@@ -404,7 +400,7 @@ bool AeroraSurfaceCoverageComplexItem::load(const QJsonObject& complexObject, in
     }
 
     const int version = complexObject[JsonParsing::jsonVersionKey].toInt();
-    if (version != kPlanFileVersion) {
+    if (version != planFileVersion) {
         errorString = tr("%1 version %2 not supported").arg(QString::fromLatin1(jsonComplexItemTypeValue)).arg(version);
         return false;
     }
