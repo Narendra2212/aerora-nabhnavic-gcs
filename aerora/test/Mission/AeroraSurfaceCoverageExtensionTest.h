@@ -14,6 +14,15 @@
 /// warning and no operator-visible reason. Claim only the plan key and the menu offers an internal
 /// identifier. Both failures are quiet, so both directions are asserted here.
 ///
+/// \section twice Why registering twice is asserted separately from registering a duplicate
+///
+/// The registry is an application static and `AeroraCorePlugin::init()` runs once per booted
+/// station, so a process booting more than one offers the same extension again. Every QML UI test
+/// boots one per test function, and all three of them failed on the warning that offering produced:
+/// `init()` reported that the Plan view would offer no Aerora pattern, on a registry where the
+/// pattern was registered. The id check must still refuse a *different* object claiming the same
+/// id, so the two cases are asserted as the separate outcomes they are.
+///
 /// \section empty Why an empty command set is asserted rather than ignored
 ///
 /// `FirmwarePlugin::supportedMissionCommands()` reads an empty list as "every command supported",
@@ -31,4 +40,5 @@ private slots:
     void _refusesANameItDoesNotClaim();
     void _declaresNoCommandSetSoTheFirmwareDefaultStands();
     void _registersWithTheRegistryUnderBothNames();
+    void _reofferingTheSameExtensionSucceedsSilently();
 };

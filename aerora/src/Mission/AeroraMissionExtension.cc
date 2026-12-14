@@ -24,6 +24,18 @@ bool AeroraMissionExtensionRegistry::registerExtension(AeroraMissionExtension *e
         return false;
     }
 
+    // The same extension offered again is already satisfied, not a conflict. The registry lives for
+    // the application's lifetime while AeroraCorePlugin::init() runs once per booted station, so a
+    // process that boots more than one -- every QML UI test does -- offers the same function-local
+    // static a second time. Treating that as a duplicate id made init() warn that the Plan view
+    // would offer no Aerora pattern, on a registry where the pattern was in fact registered.
+    //
+    // Identity is the pointer, not the id: a *different* object claiming a registered id is the
+    // build configuration defect the id check exists to catch, and it still is one.
+    if (_extensions.contains(extension)) {
+        return true;
+    }
+
     const QStringList claimedNames = extension->complexMissionItemNames();
 
     for (const QString &claimedName : claimedNames) {

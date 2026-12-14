@@ -117,4 +117,28 @@ void AeroraSurfaceCoverageExtensionTest::_registersWithTheRegistryUnderBothNames
     QVERIFY(registry->declaredMissionCommandSet().isEmpty());
 }
 
+void AeroraSurfaceCoverageExtensionTest::_reofferingTheSameExtensionSucceedsSilently()
+{
+    AeroraMissionExtensionRegistry* const registry = AeroraMissionExtensionRegistry::instance();
+
+    // Declared before the guard for the reason _registersWithTheRegistryUnderBothNames() records.
+    AeroraSurfaceCoverageExtension extension;
+    const ScopedRegistration scope;
+
+    QVERIFY(registry->registerExtension(&extension));
+    QCOMPARE(registry->extensionIds().count(), 1);
+
+    // No ignoreLogMessage() here, and that absence is the assertion. UnitTest fails a test on an
+    // unexpected warning, so a second offer that warned would fail this line's test rather than
+    // pass it quietly -- which is what AeroraCorePlugin::init() did on every station boot after the
+    // first, telling the operator the Plan view had no Aerora pattern when it had one.
+    QVERIFY(registry->registerExtension(&extension));
+
+    // Re-offering registers nothing further: the dispatch set must not gain a second copy of each
+    // name, or createComplexMissionItem() would have two claimants to choose between.
+    QCOMPARE(registry->extensionIds().count(), 1);
+    QCOMPARE(registry->complexMissionItemNames().count(), 2);
+    QCOMPARE(registry->operatorVisibleItemNames().count(), 1);
+}
+
 UT_REGISTER_TEST(AeroraSurfaceCoverageExtensionTest, TestLabel::Unit)

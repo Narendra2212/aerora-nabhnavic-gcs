@@ -118,7 +118,12 @@ public:
     /// Rejects a null extension, an empty extension id, a duplicate id, an empty complex item
     /// name, and any complex item name already claimed by another extension.
     ///
-    /// @return true if the extension was registered.
+    /// Idempotent for an extension already registered: offering the same object again succeeds
+    /// without warning, because the registry outlives any one station boot and a process that
+    /// boots more than one re-offers the same extension. A *different* object claiming a
+    /// registered id remains the defect the id check catches.
+    ///
+    /// @return true if the extension is registered when this returns.
     bool registerExtension(AeroraMissionExtension *extension);
 
     /// @return The registered extension ids, in registration order.
