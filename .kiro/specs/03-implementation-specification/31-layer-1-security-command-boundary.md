@@ -135,16 +135,34 @@ integrity has never existed and should fail loudly.
 
 ### Cross-platform posture
 
-**No platform backend is implemented.** `AeroraPlatformKeyProtector::createForCurrentPlatform()`
-returns `nullptr` on every platform. `D-002` approved the abstraction, but `D-006` leaves the host
-unable to compile or test a cryptographic backend, and an untested key-protection backend is worse
-than none. No platform API is named or assumed.
+**One platform backend of the five is implemented.** `DG-STO.tamper-evidence` settles the backend for
+each target platform, and `AeroraWindowsKeyProtector` provides the Windows one: DPAPI scoped to the
+current user, through `CryptProtectData` and `CryptUnprotectData`.
+`AeroraPlatformKeyProtector::createForCurrentPlatform()` returns it on Windows and `nullptr` on
+Linux, macOS, Android and iOS, whose backends are settled but not yet written.
 
-Consequence, stated plainly: **MAVLink signing keys remain stored without protection at rest, exactly
-as in stock QGC.** `AeroraCorePlugin::_installSigningKeyStore()` logs this at startup rather than
-installing a store that would refuse every write and break signing. The security posture is unchanged
-from the state recorded in `R-005` and `F3.1-01`; what changed is that the seam now exists and the
-posture is reported instead of implicit.
+`D-002` approved the abstraction, and the reason no backend followed was that `D-006` left the host
+unable to compile or test a cryptographic one, with an untested key-protection backend being worse
+than none. `D-006` is closed. `AeroraWindowsKeyProtectorTest` round-trips real key material, rejects
+a truncated blob and a single flipped byte, and asserts the plaintext is absent from the wrapped
+form — against DPAPI itself, because a mocked DPAPI would establish only that the mock was called.
+
+Consequence by platform, stated plainly:
+
+- **Windows** — MAVLink signing keys are protected at rest under the user's DPAPI master key, held
+  by LSA and never present in this process. `_installSigningKeyStore()` installs the store and logs
+  the backend rather than logging the absence of one. Material is recoverable only by the same user
+  on the same machine, which is also why a database restored elsewhere fails to unprotect its chain
+  anchor — the behaviour `DG-STO.tamper-evidence` describes rather than a defect.
+- **Linux, macOS, Android, iOS** — unchanged: keys remain stored without protection at rest, exactly
+  as in stock QGC, and `AeroraCorePlugin::_installSigningKeyStore()` logs that at startup rather than
+  installing a store that would refuse every write and break signing. The posture is the one
+  recorded in `R-005` and `F3.1-01`, now reported instead of implicit.
+
+Availability is a property of the running configuration, not of the platform. DPAPI fails where no
+user profile is loaded, so `isAvailable()` performs a real wrap-and-unwrap round trip and the factory
+returns nothing at all rather than an unavailable protector — a caller cannot install one and
+discover at the first write that it never worked.
 
 ---
 

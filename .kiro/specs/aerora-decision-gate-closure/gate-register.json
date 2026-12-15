@@ -3491,6 +3491,18 @@
       "reason": "an enumerator of the overlay's own state model, which is Verified_Infrastructure rather than a value a Gate settles"
     },
     {
+      "symbol": "AeroraWindowsKeyProtector::availabilityProbe",
+      "kind": "registryKey",
+      "gate": "none",
+      "reason": "the plaintext isAvailable() round-trips to make DPAPI do real work before anything depends on it. Not key material, not secret, and not a value DG-STO.tamper-evidence settles: that record names DPAPI as the Windows backend and says nothing about how availability is established. Changing the string changes nothing observable outside the probe"
+    },
+    {
+      "symbol": "AeroraWindowsKeyProtector::blobDescription",
+      "kind": "registryKey",
+      "gate": "none",
+      "reason": "the description DPAPI stores beside a blob so an operator inspecting one can tell what produced it. It carries no secret and is not read back by anything, so it is a label rather than a contract. DG-STO.tamper-evidence settles the backend, not its blob metadata"
+    },
+    {
       "symbol": "kCapabilityVocabularyAccepted",
       "kind": "constant",
       "gate": "none",

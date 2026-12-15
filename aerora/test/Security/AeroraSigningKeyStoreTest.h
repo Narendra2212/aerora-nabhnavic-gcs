@@ -32,5 +32,5 @@ private slots:
     void _testUnprotectFailureReportsCorruptData();
     void _testEmptyNameIsRejected();
     void _testAeroraPathIsSeparateFromStockPath();
-    void _testNoPlatformProtectorIsShipped();
+    void _testThePlatformProtectorMatchesTheRecordedBackendSet();
 };

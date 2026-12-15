@@ -1,7 +1,9 @@
 #include "AeroraSigningKeyStore.h"
 
 #include <QtCore/QSettings>
+#include <QtCore/QtSystemDetection>
 
+#include "AeroraWindowsKeyProtector.h"
 #include "QGCLoggingCategory.h"
 #include "SecureMemory.h"
 
@@ -120,8 +122,30 @@ MAVLinkSigningKeyStoreResult AeroraSigningKeyStore::flush()
 
 std::unique_ptr<AeroraPlatformKeyProtector> AeroraPlatformKeyProtector::createForCurrentPlatform()
 {
-    // Intentionally nullptr on every platform. See AeroraPlatformKeyProtector.h: the backends are
-    // approved in principle by D-002 but cannot be written responsibly while D-006 leaves the host
-    // unable to compile or test them. Returning a plaintext stub here would be a silent downgrade.
+    // DG-STO.tamper-evidence settles a backend per target platform: Windows DPAPI, Linux libsecret
+    // through the Secret Service, macOS and iOS Keychain, Android Keystore. Windows is implemented;
+    // the other four are not, and each returns nullptr until it is.
+    //
+    // The recorded reason for having none at all was that D-006 left the host unable to compile or
+    // test a cryptographic backend, and an untested key-protection backend is worse than none. That
+    // reason is spent: D-006 is closed, and AeroraWindowsKeyProtectorTest exercises DPAPI itself
+    // rather than a mock of it.
+    //
+    // Still nullptr rather than a plaintext stub on the other four. A protector that reported
+    // availability and stored plaintext would make protectsAtRest() lie to the installing policy,
+    // and the policy is what decides whether to accept unprotected storage.
+#ifdef Q_OS_WIN
+    auto protector = std::make_unique<AeroraWindowsKeyProtector>();
+
+    // Availability is a property of the running configuration, not of the platform: DPAPI fails
+    // where no user profile is loaded. An unavailable protector is not returned at all, so a caller
+    // cannot install one and discover at the first write that it never worked.
+    if (!protector->isAvailable()) {
+        return nullptr;
+    }
+
+    return protector;
+#else
     return nullptr;
+#endif
 }

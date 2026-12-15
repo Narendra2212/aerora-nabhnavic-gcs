@@ -64,11 +64,19 @@ set(AERORA_SECURITY_DIR ${CMAKE_CURRENT_LIST_DIR})
 # until a deployment installs an identity provider, a role resolver and a configured policy
 # together, so the shipped posture is unchanged by its presence.
 #
-# No platform key-protection backend appears here either. D-002 approved the abstraction;
-# AeroraPlatformKeyProtector::createForCurrentPlatform() returns nullptr on every platform. D-006
-# has narrowed to this host rather than the programme, since the Aerora CI legs build and test the
-# overlay - but an untested crypto backend is still worse than none, and WP2-C's prohibition on one
-# rests on that rather than on where the compiler is.
+# One platform key-protection backend appears here: Windows. DG-STO.tamper-evidence settles a
+# backend per target platform - Windows DPAPI, Linux libsecret through the Secret Service, macOS and
+# iOS Keychain, Android Keystore - and AeroraWindowsKeyProtector implements the first of the five.
+#
+# The prohibition this replaces was never on backends as such. It was that an untested crypto
+# backend is worse than none, which held while D-006 left the host unable to compile or test one.
+# D-006 is closed and AeroraWindowsKeyProtectorTest exercises DPAPI itself rather than a mock, so
+# the condition the prohibition rested on is gone for this platform and stands for the other four.
+#
+# createForCurrentPlatform() still returns nullptr on those four, and must keep doing so: a
+# plaintext stub would make protectsAtRest() lie to the policy that decides whether to accept
+# unprotected storage. AeroraWindowsKeyProtectorTest asserts the nullptr off Windows rather than
+# skipping, so a stub added later fails there.
 # ----------------------------------------------------------------------------
 
 set(AERORA_SECURITY_SOURCES
@@ -103,6 +111,8 @@ set(AERORA_SECURITY_SOURCES
     ${AERORA_SECURITY_DIR}/AeroraSecurityStatus.h
     ${AERORA_SECURITY_DIR}/AeroraSigningKeyStore.cc
     ${AERORA_SECURITY_DIR}/AeroraSigningKeyStore.h
+    ${AERORA_SECURITY_DIR}/AeroraWindowsKeyProtector.cc
+    ${AERORA_SECURITY_DIR}/AeroraWindowsKeyProtector.h
     ${AERORA_SECURITY_DIR}/AeroraSqliteAuditSink.cc
     ${AERORA_SECURITY_DIR}/AeroraSqliteAuditSink.h
 )
@@ -172,6 +182,8 @@ set(AERORA_SECURITY_TEST_SOURCES
     ${AERORA_SECURITY_TEST_DIR}/AeroraSecurityTestDoubles.h
     ${AERORA_SECURITY_TEST_DIR}/AeroraSigningKeyStoreTest.cc
     ${AERORA_SECURITY_TEST_DIR}/AeroraSigningKeyStoreTest.h
+    ${AERORA_SECURITY_TEST_DIR}/AeroraWindowsKeyProtectorTest.cc
+    ${AERORA_SECURITY_TEST_DIR}/AeroraWindowsKeyProtectorTest.h
     ${AERORA_SECURITY_TEST_DIR}/AeroraSqliteAuditSinkTest.cc
     ${AERORA_SECURITY_TEST_DIR}/AeroraSqliteAuditSinkTest.h
 )
@@ -215,5 +227,6 @@ set(AERORA_SECURITY_TEST_NAMES
     AeroraRolePolicyTest
     AeroraSecurityStatusTest
     AeroraSigningKeyStoreTest
+    AeroraWindowsKeyProtectorTest
     AeroraSqliteAuditSinkTest
 )

@@ -313,7 +313,7 @@ Additive core files, no existing behaviour touched:
 | `D-006` | Build host | Nothing can be compiled or executed |
 | — | Aerora fleet identity | Audit records the MAVLink system id and labels it as not-the-fleet-identity |
 | — | Must an unauditable allow deny? | Records are counted as dropped; commands are not blocked |
-| — | Platform key protection per OS | No backend on any of the five target platforms |
+| — | Platform key protection per OS | Windows DPAPI implemented and tested against the real API; Linux, macOS, Android and iOS settled by `DG-STO.tamper-evidence` and not yet written, each returning `nullptr` rather than a plaintext stub |
 | — | Message-level gate for non-`MAV_CMD` authority traffic | Requires a decision beyond `D-001` |
 
 ## Testing plan and status

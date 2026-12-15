@@ -337,6 +337,23 @@ include(${CMAKE_CURRENT_SOURCE_DIR}/src/Security/Monocypher.cmake)
 list(APPEND _aerora_libraries aerora_monocypher)
 
 # ----------------------------------------------------------------------------
+# Windows key protection
+#
+# crypt32 carries CryptProtectData and CryptUnprotectData, the DPAPI entry points
+# DG-STO.tamper-evidence settles as the Windows backend. It is a Windows system import library and
+# is appended only there; the other four platforms' backends are not implemented, so none of
+# libsecret, Security.framework or the Android Keystore is linked yet.
+#
+# Named here rather than in Security.cmake because that manifest exports variables only and defines
+# no link requirements of its own - the aggregation of libraries belongs to this file, which is
+# where Monocypher is attached above for the same reason.
+# ----------------------------------------------------------------------------
+
+if(WIN32)
+    list(APPEND _aerora_libraries crypt32)
+endif()
+
+# ----------------------------------------------------------------------------
 # Test sources and CTest registration
 #
 # Gated on QGC_BUILD_TESTING so no mock or test translation unit can reach a shipped binary
@@ -403,6 +420,7 @@ if(QGC_BUILD_TESTING)
     add_qgc_test(AeroraSecurityStatusTest LABELS Unit)
     add_qgc_test(AeroraSettingsTest LABELS Unit)
     add_qgc_test(AeroraSigningKeyStoreTest LABELS Unit)
+    add_qgc_test(AeroraWindowsKeyProtectorTest LABELS Unit)
     add_qgc_test(AeroraSqliteAuditSinkTest LABELS Unit)
     add_qgc_test(AeroraTelemetryAttachmentTest LABELS Unit)
     add_qgc_test(AeroraScreenMetricsTest LABELS Unit)

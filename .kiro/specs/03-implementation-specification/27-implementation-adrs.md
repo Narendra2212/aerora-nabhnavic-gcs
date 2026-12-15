@@ -327,13 +327,25 @@ silently "fixed" either.
 
 ### Cross-platform posture
 
-`D-002` requires that this not be a Windows-only answer. The abstraction is platform-neutral and
-**no platform backend is implemented in Layer 1**, because `D-006` leaves the host unable to compile
-or test one, and an untested crypto backend is worse than none.
+`D-002` requires that this not be a Windows-only answer, and it is not: `DG-STO.tamper-evidence`
+settles a backend for each of the five target platforms — Windows DPAPI, Linux `libsecret` through
+the Secret Service, macOS and iOS Keychain, Android Keystore.
 
-No platform API is named or assumed. Each backend, when implemented, must document storage mechanism,
-protection, availability, failure mode, export implications, backup implications, deletion behaviour
-and test strategy. Where a platform cannot provide equivalent protection, that posture is to be
+**One of the five is implemented.** `AeroraWindowsKeyProtector` provides the Windows backend;
+`createForCurrentPlatform()` returns it there and `nullptr` on the other four.
+
+The reason there were none was never a prohibition on backends. It was that `D-006` left the host
+unable to compile or test one, and an untested crypto backend is worse than none. `D-006` is closed,
+and `AeroraWindowsKeyProtectorTest` exercises DPAPI itself rather than a mock of it, so the condition
+that argument rested on is gone for Windows and still holds for the remaining four.
+
+A platform without an implemented backend returns `nullptr` rather than a plaintext stub, because a
+protector reporting `protectsAtRest()` while storing plaintext would make the claim false at the one
+place that reads it — the policy deciding whether to accept unprotected storage.
+
+Each backend, when implemented, must document storage mechanism, protection, availability, failure
+mode, export implications, backup implications, deletion behaviour and test strategy. The Windows
+backend carries that record in the class comment on `AeroraWindowsKeyProtector.h`. Where a platform cannot provide equivalent protection, that posture is to be
 recorded explicitly rather than silently downgraded. The error model carries an explicit
 "unavailable" outcome so a platform without protection cannot be mistaken for one with it.
 

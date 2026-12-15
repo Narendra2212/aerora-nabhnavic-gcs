@@ -6,6 +6,7 @@
 #include <QtCore/QRegularExpression>
 #include <QtCore/QSettings>
 #include <QtCore/QString>
+#include <QtCore/QtSystemDetection>
 #include <QtTest/QTest>
 
 #include "AeroraPlatformKeyProtector.h"
@@ -299,11 +300,37 @@ void AeroraSigningKeyStoreTest::_testAeroraPathIsSeparateFromStockPath()
              MAVLinkSigningKeyStoreResult::NotFound);
 }
 
-void AeroraSigningKeyStoreTest::_testNoPlatformProtectorIsShipped()
+void AeroraSigningKeyStoreTest::_testThePlatformProtectorMatchesTheRecordedBackendSet()
 {
-    // Pins the recorded D-002 / D-006 posture: the abstraction exists, no backend does. If a
-    // platform backend is ever added, this test must fail and be updated deliberately, together
-    // with the protection-at-rest claims in ADR-013 and the security implementation note.
-    QVERIFY(AeroraPlatformKeyProtector::createForCurrentPlatform() == nullptr);
+    // This case previously pinned the posture "the abstraction exists, no backend does", and
+    // instructed that adding a backend must fail it and have it updated deliberately alongside the
+    // protection-at-rest claims. That has happened: DG-STO.tamper-evidence settles a backend per
+    // target platform and AeroraWindowsKeyProtector implements the Windows one.
+    //
+    // It is still one assertion per posture rather than an unconditional nullptr check, because the
+    // other four backends are not written and the thing worth pinning is that nothing silently
+    // stands in for them.
+    const std::unique_ptr<AeroraPlatformKeyProtector> protector =
+        AeroraPlatformKeyProtector::createForCurrentPlatform();
+
+#ifdef Q_OS_WIN
+    // Windows has a backend, and it must genuinely protect. A protector that reported false here
+    // would leave AeroraCorePlugin::_installSigningKeyStore() declining to install it, so the
+    // station would keep reporting keys unprotected while carrying a working backend.
+    //
+    // Null is tolerated only for the one recorded availability condition: DPAPI fails with no
+    // loaded user profile, and createForCurrentPlatform() returns nothing rather than an
+    // unavailable protector. A test host has a profile, so this is expected to be non-null.
+    QVERIFY2(protector != nullptr, "Windows has a recorded DPAPI backend and the factory returned none");
+    QVERIFY(protector->protectsAtRest());
+    QVERIFY(protector->isAvailable());
+#else
+    // The other four backends -- Linux libsecret, macOS and iOS Keychain, Android Keystore -- are
+    // settled but unwritten. Null is the correct answer until each is implemented and tested, and a
+    // plaintext stub standing in for one would make protectsAtRest() lie to the installing policy.
+    // AeroraWindowsKeyProtectorTest asserts the same property; both are kept because this is the
+    // suite a reader looking at the key store will open.
+    QVERIFY2(protector == nullptr, "a platform with no implemented backend returned a protector");
+#endif
 }
 UT_REGISTER_TEST(AeroraSigningKeyStoreTest, TestLabel::Unit)
