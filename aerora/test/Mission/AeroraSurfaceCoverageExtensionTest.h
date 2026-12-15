@@ -23,13 +23,20 @@
 /// pattern was registered. The id check must still refuse a *different* object claiming the same
 /// id, so the two cases are asserted as the separate outcomes they are.
 ///
-/// \section empty Why an empty command set is asserted rather than ignored
+/// \section commands Why the command set is asserted as an ordered list and by what it excludes
 ///
 /// `FirmwarePlugin::supportedMissionCommands()` reads an empty list as "every command supported",
-/// which `AERORA-MISSION-REQ-005` forbids relying on. The registry distinguishes "declares none"
-/// from "all" through `isMissionCommandSetDeclared()`, and this extension must leave that false:
-/// `DG-MIS` issues no Aerora command identifier, so there is no set to declare and a guessed one
-/// would reach the firmware seam.
+/// which `AERORA-MISSION-REQ-005` forbids relying on, so the set is declared rather than left
+/// empty. It is the seven `DG-MIS.mission-command-set` settles, compared in that record's own order
+/// so a command dropped from the middle fails rather than passing a per-command `contains()`.
+///
+/// The exclusions are asserted too, and they are the more important half. Every one of the seven
+/// carries a Surface Coverage `missionNeed`; the record settles nothing about take-off, landing or
+/// return to launch because the pattern does none of them. A reader who took this for the
+/// *firmware's* supported set and handed it to `supportedMissionCommands()` would remove those
+/// three from the Plan view, leaving an operator unable to plan a return to launch.
+/// `APMFirmwarePlugin` declares over thirty for comparison. Asserting the three are absent is what
+/// states, in the test rather than only in a comment, that this list is not that one.
 class AeroraSurfaceCoverageExtensionTest : public UnitTest
 {
     Q_OBJECT
@@ -38,7 +45,7 @@ private slots:
     void _claimsTheDisplayNameAndThePlanFileKey();
     void _exposesOnlyTheDisplayNameToThePatternMenu();
     void _refusesANameItDoesNotClaim();
-    void _declaresNoCommandSetSoTheFirmwareDefaultStands();
+    void _declaresTheSevenCommandsTheRecordSettles();
     void _registersWithTheRegistryUnderBothNames();
     void _reofferingTheSameExtensionSucceedsSilently();
 };

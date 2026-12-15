@@ -2210,6 +2210,14 @@
         "reason": "emits upstream's own command and frame values into the mission items it contributes, and authors none: DG-MIS settles that every command this item needs is an existing upstream command and that no Aerora identifier is issued, so the tokens here are upstream's and arrive with the plan format it writes"
       },
       {
+        "path": "aerora/src/Mission/AeroraSurfaceCoverageExtension.cc",
+        "reason": "the Surface Coverage extension, which declares the seven commands DG-MIS.mission-command-set settles. Every one is an existing upstream command of the common dialect and the record issues no Aerora identifier, so the tokens name upstream values rather than introducing one. stationMayEmit is false for all seven: each is written into a mission item and executed by the flight controller"
+      },
+      {
+        "path": "aerora/src/Mission/AeroraSurfaceCoverageExtension.h",
+        "reason": "the Surface Coverage extension, which declares the seven commands DG-MIS.mission-command-set settles. Every one is an existing upstream command of the common dialect and the record issues no Aerora identifier, so the tokens name upstream values rather than introducing one. stationMayEmit is false for all seven: each is written into a mission item and executed by the flight controller"
+      },
+      {
         "path": "aerora/src/Mission/README.md",
         "reason": "prose recording which upstream command and frame values the module reads, beside the code that reads them. Comments are deliberately not blanked by this rule, so the document is a site like any other"
       },
@@ -2251,6 +2259,10 @@
       },
       {
         "path": "aerora/test/Mission/AeroraMissionTest.cc",
+        "reason": "an Aerora suite's own fixture, which builds the upstream plan items and commands the production code reads. The instrument proving a prohibition names what it exercises"
+      },
+      {
+        "path": "aerora/test/Mission/AeroraSurfaceCoverageExtensionTest.cc",
         "reason": "an Aerora suite's own fixture, which builds the upstream plan items and commands the production code reads. The instrument proving a prohibition names what it exercises"
       },
       {

@@ -38,9 +38,19 @@ ComplexMissionItem* AeroraSurfaceCoverageExtension::createComplexMissionItem(con
 
 QList<MAV_CMD> AeroraSurfaceCoverageExtension::missionCommandSet() const
 {
-    // Empty means "declares no set", which the registry distinguishes from "all commands".
-    // DG-MIS settles that every command this item needs is an existing upstream one and no Aerora
-    // identifier is issued, so there is no Aerora set to declare. Returning a guessed list here
-    // would reach FirmwarePlugin::supportedMissionCommands(), which AERORA-MISSION-REQ-005 forbids.
-    return {};
+    // The seven commands DG-MIS.mission-command-set settles, in the order that record lists them,
+    // each an existing upstream command of the common dialect with no Aerora identifier issued.
+    //
+    // Transcribed from the signed record rather than chosen here. The trailing comment on each is
+    // the missionNeed the record states, so a reader can check this list against it without
+    // opening the record, and a command appearing here without a need is visibly wrong.
+    return {
+        MAV_CMD_NAV_WAYPOINT,            // Fly a pass
+        MAV_CMD_DO_CHANGE_SPEED,         // Pass speed
+        MAV_CMD_DO_SET_CAM_TRIGG_DIST,   // Actuate at a fixed interval along a pass
+        MAV_CMD_DO_SET_ACTUATOR,         // Discrete applicator engage and release
+        MAV_CMD_DO_SET_SERVO,            // The same, where the applicator is a servo channel
+        MAV_CMD_DO_SET_ROI_LOCATION,     // Hold attention on a point
+        MAV_CMD_NAV_LOITER_TIME,         // Station-keeping at a point
+    };
 }

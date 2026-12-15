@@ -24,15 +24,35 @@
 /// per item. Claiming one name would either orphan every saved plan or put an internal identifier
 /// in the menu. `operatorVisibleItemNames()` then narrows the menu back to the display name.
 ///
-/// \section commands Why no command set is declared
+/// \section commands Which command set this declares, and which one it is not
 ///
-/// `missionCommandSet()` returns empty, and the registry reads that as "declares none" rather than
-/// "all". `DG-MIS` settles that the item needs no Aerora command identifier — every command is an
-/// existing upstream one — so there is no Aerora set to declare, and
-/// `FirmwarePlugin::supportedMissionCommands()` treats an empty list as "everything supported",
-/// which `AERORA-MISSION-REQ-005` forbids relying on. Leaving it empty keeps
-/// `isMissionCommandSetDeclared()` false and upstream's behaviour in place, which is the honest
-/// state rather than a guessed list.
+/// `missionCommandSet()` returns the seven commands `DG-MIS.mission-command-set` settles, each an
+/// existing upstream command of the common dialect with no Aerora identifier issued. That makes
+/// `AeroraMissionExtensionRegistry::isMissionCommandSetDeclared()` true, which is what
+/// `AERORA-MISSION-REQ-005` asks for: the set is stated rather than left to the empty default that
+/// `FirmwarePlugin::supportedMissionCommands()` reads as "everything supported".
+///
+/// **This is the set this pattern uses, not the set the firmware supports, and the two must not be
+/// confused.** The record gives each command a `missionNeed` and every one of them is a Surface
+/// Coverage need: fly a pass, pass speed, actuate along a pass, engage an applicator, hold
+/// attention on a point, station-keep. The record settles nothing about taking off, landing or
+/// returning to launch, because this pattern does none of those.
+///
+/// So passing this list to `supportedMissionCommands()` would restrict the Plan view to seven
+/// commands and remove `MAV_CMD_NAV_TAKEOFF`, `MAV_CMD_NAV_LAND` and
+/// `MAV_CMD_NAV_RETURN_TO_LAUNCH` from it — an operator could not plan a return to launch. For
+/// comparison, `APMFirmwarePlugin::supportedMissionCommands()` declares over thirty, plus
+/// per-vehicle-class additions. Nothing in this build makes that mistake today because
+/// `AeroraFirmwarePlugin` does not override the seam at all, and it must not start by handing it
+/// this list.
+///
+/// \section emit Why none of the seven is emitted by the station
+///
+/// Every entry is recorded `stationMayEmit: false`. Each is written into a mission item and
+/// executed by the flight controller; the station uploads the plan and originates none of them.
+/// `DG-MIS-SOC-02` states the consequence directly: a station emitting `MAV_CMD_DO_SET_ACTUATOR`
+/// would be the actuator path `DG-ROL` records as not permitted. Declaring a command here is
+/// therefore a statement about what a plan may contain, never about what this station sends.
 class AeroraSurfaceCoverageExtension : public AeroraMissionExtension
 {
 public:

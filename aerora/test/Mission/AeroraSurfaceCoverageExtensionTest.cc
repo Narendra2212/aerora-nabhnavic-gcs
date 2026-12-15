@@ -68,13 +68,28 @@ void AeroraSurfaceCoverageExtensionTest::_refusesANameItDoesNotClaim()
     QVERIFY(extension.createComplexMissionItem(QString(), nullptr, false) == nullptr);
 }
 
-void AeroraSurfaceCoverageExtensionTest::_declaresNoCommandSetSoTheFirmwareDefaultStands()
+void AeroraSurfaceCoverageExtensionTest::_declaresTheSevenCommandsTheRecordSettles()
 {
     const AeroraSurfaceCoverageExtension extension;
 
-    // DG-MIS issues no Aerora command identifier, so a declared set here would be invented. The
-    // registry reads empty as "declares none", which FirmwarePlugin must not see as "all".
-    QVERIFY(extension.missionCommandSet().isEmpty());
+    // Transcribed from DG-MIS.mission-command-set, in the order that record lists them. Asserted as
+    // an ordered comparison rather than as a set so a command silently dropped from the middle
+    // fails here, which a contains() check per command would not catch.
+    const QList<MAV_CMD> settled = {
+        MAV_CMD_NAV_WAYPOINT,          MAV_CMD_DO_CHANGE_SPEED,     MAV_CMD_DO_SET_CAM_TRIGG_DIST,
+        MAV_CMD_DO_SET_ACTUATOR,       MAV_CMD_DO_SET_SERVO,        MAV_CMD_DO_SET_ROI_LOCATION,
+        MAV_CMD_NAV_LOITER_TIME,
+    };
+
+    QCOMPARE(extension.missionCommandSet(), settled);
+
+    // The set is the pattern's, not the firmware's. These three are what an operator needs to plan
+    // a flight at all, the record settles none of them, and a reader who mistook this for the
+    // supported-command set would hand it to FirmwarePlugin::supportedMissionCommands() and remove
+    // them from the Plan view. Asserting their absence states that this list is not that one.
+    for (const MAV_CMD flightCommand : {MAV_CMD_NAV_TAKEOFF, MAV_CMD_NAV_LAND, MAV_CMD_NAV_RETURN_TO_LAUNCH}) {
+        QVERIFY(!extension.missionCommandSet().contains(flightCommand));
+    }
 }
 
 void AeroraSurfaceCoverageExtensionTest::_registersWithTheRegistryUnderBothNames()
@@ -111,10 +126,16 @@ void AeroraSurfaceCoverageExtensionTest::_registersWithTheRegistryUnderBothNames
     AeroraSurfaceCoverageExtension duplicate;
     QVERIFY(!registry->registerExtension(&duplicate));
 
-    // Declares none, not "all": FirmwarePlugin reads an empty supportedMissionCommands() as
-    // everything supported, which AERORA-MISSION-REQ-005 forbids relying on.
-    QVERIFY(!registry->isMissionCommandSetDeclared());
-    QVERIFY(registry->declaredMissionCommandSet().isEmpty());
+    // Declared, which is what AERORA-MISSION-REQ-005 asks for: stated rather than left to the empty
+    // default FirmwarePlugin reads as "everything supported".
+    QVERIFY(registry->isMissionCommandSetDeclared());
+    QCOMPARE(registry->declaredMissionCommandSet().count(), 7);
+
+    // The duplicate was refused above, so the union across extensions is still one extension's
+    // seven. A registry that had accepted it would report fourteen or would have de-duplicated
+    // them into seven by accident; the count alone cannot tell those apart, so the id list is what
+    // this checks.
+    QCOMPARE(registry->extensionIds().count(), 1);
 }
 
 void AeroraSurfaceCoverageExtensionTest::_reofferingTheSameExtensionSucceedsSilently()
