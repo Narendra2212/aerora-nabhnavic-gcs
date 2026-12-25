@@ -2,6 +2,10 @@
 verbose = "info"
 no_progress = true
 accept = ["200", "204"]
+# Nearly two thousand links are checked, so one slow site must not fail the run.
+timeout = 45
+max_retries = 5
+retry_wait_time = 5
 
 exclude = [
     # Example addresses have no public server.
