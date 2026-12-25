@@ -68,7 +68,7 @@ void AeroraSurfaceCoverageComplexItemTest::_setObstruction(AeroraSurfaceCoverage
 
 void AeroraSurfaceCoverageComplexItemTest::_verifyRefused(AeroraSurfaceCoverageComplexItem* item, bool refused)
 {
-    QCOMPARE(!item->obstructionProblem().isEmpty(), refused);
+    QCOMPARE(!item->pathProblem().isEmpty(), refused);
     QCOMPARE(item->readyForSaveState(),
              refused ? VisualMissionItem::NotReadyForSaveData : VisualMissionItem::ReadyForSave);
 
@@ -84,6 +84,52 @@ void AeroraSurfaceCoverageComplexItemTest::_verifyRefused(AeroraSurfaceCoverageC
 
     if (refused) {
         verifyExpectedLogMessage();
+    }
+}
+
+void AeroraSurfaceCoverageComplexItemTest::_pathIsRefusedUnlessItKeepsTheWorkingDistance_data()
+{
+    QTest::addColumn<QList<QGeoCoordinate>>("outline");
+    QTest::addColumn<double>("workingDistance");
+    QTest::addColumn<bool>("expectRefused");
+
+    const QGeoCoordinate center = TestFixtures::Coord::zurich();
+    const auto at = [&center](double east, double north) {
+        return center.atDistanceAndAzimuth(east, 90.0).atDistanceAndAzimuth(north, 0.0);
+    };
+
+    const QList<QGeoCoordinate> clockwise = square(center, kSurfaceHalfSize);
+    const QList<QGeoCoordinate> counterClockwise(clockwise.crbegin(), clockwise.crend());
+
+    // A 4 m wide notch in the north side.
+    const QList<QGeoCoordinate> notched = {at(-20.0, 20.0), at(-2.0, 20.0), at(-2.0, 0.0),   at(2.0, 0.0),
+                                           at(2.0, 20.0),   at(20.0, 20.0), at(20.0, -20.0), at(-20.0, -20.0)};
+
+    QTest::newRow("not set") << clockwise << 0.0 << true;
+    QTest::newRow("negative") << clockwise << -5.0 << true;
+    QTest::newRow("small") << clockwise << 0.5 << false;
+    QTest::newRow("traced counter-clockwise") << counterClockwise << 5.0 << false;
+    QTest::newRow("notch wide enough") << notched << 1.0 << false;
+    QTest::newRow("notch too narrow") << notched << 5.0 << true;
+}
+
+void AeroraSurfaceCoverageComplexItemTest::_pathIsRefusedUnlessItKeepsTheWorkingDistance()
+{
+    QFETCH(QList<QGeoCoordinate>, outline);
+    QFETCH(double, workingDistance);
+    QFETCH(bool, expectRefused);
+
+    AeroraSurfaceCoverageComplexItem* const item = _makeItem();
+    item->surfacePolygon()->setPath(outline);
+    item->workingDistance()->setRawValue(workingDistance);
+
+    _verifyRefused(item, expectRefused);
+
+    // An inward offset keeps the distance from the outline too, so the side is asserted separately.
+    if (!expectRefused) {
+        for (const QGeoCoordinate& vertex : item->flightPolygon()->coordinateList()) {
+            QVERIFY(!item->surfacePolygon()->containsCoordinate(vertex));
+        }
     }
 }
 

@@ -70,7 +70,7 @@ public:
     Q_PROPERTY(QGCMapPolygon* surfacePolygon READ surfacePolygon CONSTANT)
     Q_PROPERTY(QGCMapPolygon* flightPolygon READ flightPolygon CONSTANT)
     Q_PROPERTY(QmlObjectListModel* obstructions READ obstructions CONSTANT)
-    Q_PROPERTY(QString obstructionProblem READ obstructionProblem NOTIFY obstructionProblemChanged)
+    Q_PROPERTY(QString pathProblem READ pathProblem NOTIFY pathProblemChanged)
     Q_PROPERTY(int editedObstruction READ editedObstruction WRITE setEditedObstruction NOTIFY editedObstructionChanged)
 
     Q_PROPERTY(Fact* workingDistance READ workingDistance CONSTANT)
@@ -96,13 +96,14 @@ public:
     /// standoff.
     QmlObjectListModel* obstructions() { return &_obstructions; }
 
-    /// Why the obstructions make this item unflyable, or an empty string when they do not.
+    /// Why the path is not flyable, or an empty string when it is.
     ///
-    /// Non-empty when an obstruction is missing its outline, height or clearance, or when any flown
+    /// Non-empty when no working distance is set, when any flown segment comes closer to the surface than
+    /// that distance, when an obstruction is missing its outline, height or clearance, or when any flown
     /// segment enters an obstruction's keep-out volume: its outline grown by its clearance, from launch
     /// altitude up to its height plus its clearance. The path is refused and not rerouted. Legs to and
     /// from neighbouring mission items are outside this item and are not checked.
-    [[nodiscard]] QString obstructionProblem() const;
+    [[nodiscard]] QString pathProblem() const;
 
     /// Index of the obstruction whose outline is being edited on the map, or -1 for the surface itself.
     [[nodiscard]] int editedObstruction() const { return _editedObstruction; }
@@ -244,7 +245,7 @@ public:
 
 signals:
     void layerCountChanged();
-    void obstructionProblemChanged();
+    void pathProblemChanged();
     void editedObstructionChanged();
 
 private slots:
@@ -256,7 +257,7 @@ private slots:
 
     void _updateLastSequenceNumber();
 
-    void _obstructionInputsChanged();
+    void _pathInputsChanged();
 
 private:
     /// Altitude of the topmost pass, or `startAltitude` when no pass is configured.
@@ -266,6 +267,9 @@ private:
     void _appendObstruction(AeroraSurfaceObstruction* obstruction);
 
     void _clearObstructions();
+
+    /// Whether any flown segment comes closer to the surface than the working distance.
+    [[nodiscard]] bool _pathCrowdsSurface() const;
 
     /// Whether any flown segment enters \a obstruction's keep-out volume.
     [[nodiscard]] bool _pathEntersObstruction(AeroraSurfaceObstruction* obstruction) const;

@@ -56,10 +56,10 @@ void AeroraSurfaceCoverageUITest::_surfaceAndObstructionsAreEditableOnThePlanMap
     QVERIFY_TRUE_WAIT(isEditable("aeroraObstructionVisual"), TestTimeout::mediumMs());
     QVERIFY(!isEditable("aeroraSurfaceOutlineVisual"));
 
-    const QQuickItem* const problem = findItem(_rootItem, QStringLiteral("surfaceCoverageObstructionProblem"));
+    const QQuickItem* const problem = findItem(_rootItem, QStringLiteral("surfaceCoveragePathProblem"));
     QVERIFY(problem);
-    QCOMPARE(problem->property("text").toString(), item->obstructionProblem());
-    QVERIFY(!item->obstructionProblem().isEmpty());
+    QCOMPARE(problem->property("text").toString(), item->pathProblem());
+    QVERIFY(!item->pathProblem().isEmpty());
 
     item->removeObstruction(0);
     QVERIFY_TRUE_WAIT(!findItem(_rootItem, QStringLiteral("aeroraObstructionVisual")), TestTimeout::mediumMs());

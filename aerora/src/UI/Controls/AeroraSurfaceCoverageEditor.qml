@@ -52,12 +52,12 @@ Rectangle {
         }
 
         QGCLabel {
-            objectName: "surfaceCoverageObstructionProblem"
+            objectName: "surfaceCoveragePathProblem"
             Layout.fillWidth: true
             wrapMode: Text.WordWrap
             color: qgcPal.warningText
             visible: text !== ""
-            text: root.missionItem ? root.missionItem.obstructionProblem : ""
+            text: root.missionItem ? root.missionItem.pathProblem : ""
         }
 
         QGCLabel {

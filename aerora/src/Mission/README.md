@@ -1073,6 +1073,9 @@ record: the clearance *value* is an operating limit and is not set here. Clearan
 obstruction rather than per item because a cable tray and a window ledge do not warrant the same
 standoff, which is also why obstructions are a list and not a flag.
 
+A plan is refused when no working distance is set, or when the resulting path comes
+closer to the surface than that distance, as it does at a notch too narrow for it.
+
 An obstruction **refuses** the plan and does not reroute it. Its keep-out volume is its outline grown by
 the clearance, from launch altitude up to the height plus the clearance. If any flown segment enters
 it, or if its outline, height or clearance is unset, `readyForSaveState()` is `NotReadyForSaveData`,

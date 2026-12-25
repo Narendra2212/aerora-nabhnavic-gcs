@@ -29,7 +29,7 @@ Item {
     readonly property bool _editable: root.interactive && root.missionItem !== null
                                       && root.missionItem.isCurrentItem && !root.missionItem.flyView
     readonly property int _editedObstruction: root.missionItem ? root.missionItem.editedObstruction : -1
-    readonly property bool _pathBlocked: root.missionItem !== null && root.missionItem.obstructionProblem !== ""
+    readonly property bool _pathBlocked: root.missionItem !== null && root.missionItem.pathProblem !== ""
 
     QGCPalette {
         id: qgcPal
