@@ -11,7 +11,7 @@
 /// distinctness and rendering of the denial failure code, and that the default hook does not
 /// change stock behaviour.
 ///
-/// The QGC_CUSTOM_BUILD section asserts the Aerora authorization chain itself. Those cases
+/// The QGC_CUSTOM_COMMAND_AUTHORIZER section asserts the Aerora authorization chain itself. Those cases
 /// compile only when the overlay is part of the build, because the chain lives in the overlay
 /// and a stock build does not contain it. They exercise the authorizer directly rather than
 /// through a Vehicle: fail-closed is a property of the chain, so asserting it needs no link,
@@ -20,7 +20,7 @@ class MavCommandAuthorizationTest : public UnitTest
 {
     Q_OBJECT
 
-#ifdef QGC_CUSTOM_BUILD
+#ifdef QGC_CUSTOM_COMMAND_AUTHORIZER
 protected slots:
     void cleanup() override;
 #endif
@@ -32,7 +32,7 @@ private slots:
     void _testDefaultHookAuthorizesCommands();
     void _testDefaultHookIgnoresNullVehicle();
 
-#ifdef QGC_CUSTOM_BUILD
+#ifdef QGC_CUSTOM_COMMAND_AUTHORIZER
     void _testOutcomeStringsAreNeverUnknown();
     void _testUnconfiguredChainDenies();
     void _testMissingCollaboratorDenies_data();

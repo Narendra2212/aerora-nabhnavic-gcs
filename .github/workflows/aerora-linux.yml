@@ -172,7 +172,8 @@ jobs:
             'QGC_CUSTOM_BUILD' \
             'CUSTOMCLASS=AeroraCorePlugin' \
             'CUSTOMHEADER=' \
-            'AERORA_VEHICLE_FACTGROUP_FRIENDSHIP'
+            'AERORA_VEHICLE_FACTGROUP_FRIENDSHIP' \
+            'QGC_CUSTOM_COMMAND_AUTHORIZER'
           do
             if grep -rqF --include=build.ninja --include='*.rsp' -- "${define}" "${BUILD_DIR}"; then
               echo "ok: ${define}"

@@ -29,7 +29,7 @@ def test_build_diagnostics_are_informational_and_debugging_is_opt_in(platform, j
     job = workflow["jobs"][job_name]
     assert job["permissions"]["actions"] == "read"
     steps = job["steps"]
-    timeline = next(s for s in steps if s.get("uses") == "Kesin11/actions-timeline@v3")
+    timeline = next(s for s in steps if s.get("uses", "").startswith("Kesin11/actions-timeline@"))
     checkout = next(s for s in steps if s.get("uses", "").startswith("actions/checkout@"))
     assert steps.index(timeline) < steps.index(checkout)
     assert timeline["continue-on-error"] is True

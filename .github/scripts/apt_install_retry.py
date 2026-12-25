@@ -10,6 +10,12 @@ import sys
 import time
 from pathlib import Path
 
+from ci_bootstrap import ensure_tools_dir
+
+ensure_tools_dir(__file__)
+
+from setup.install_dependencies import resolve_package_alternatives
+
 MAX_ATTEMPTS = 3
 UPDATE_TIMEOUT = 300
 INSTALL_TIMEOUT = 1200
@@ -86,11 +92,13 @@ def main(argv: list[str] | None = None) -> int:
             if args.update and not _retry(options, ["update", "-qq"], UPDATE_TIMEOUT, "apt update"):
                 print(f"::error::apt update failed after {MAX_ATTEMPTS} attempts", file=sys.stderr)
                 return 1
+            # Needs the refreshed package lists: names differ between Ubuntu releases.
+            packages = resolve_package_alternatives(args.packages)
             operation = ["install", "-y"]
             if args.no_install_recommends:
                 operation.append("--no-install-recommends")
             if not _retry(
-                options, [*operation, *args.packages], args.install_timeout, f"{args.label} install"
+                options, [*operation, *packages], args.install_timeout, f"{args.label} install"
             ):
                 print(
                     f"::error::{args.label} installation failed after {MAX_ATTEMPTS} attempts",

@@ -7,7 +7,7 @@
 #include "QGCCorePlugin.h"
 #include "VehicleTypes.h"
 
-#ifdef QGC_CUSTOM_BUILD
+#ifdef QGC_CUSTOM_COMMAND_AUTHORIZER
 #include <algorithm>
 #include <memory>
 #include <utility>
@@ -25,18 +25,15 @@ void MavCommandAuthorizationTest::_testDenialCodeIsDistinctFromTransportFailures
 {
     // The central property of ADR-012: a refused command must not be reportable as an
     // unresponsive vehicle or as a duplicate.
-    QVERIFY(VehicleTypes::MavCmdResultFailureAuthorizationDenied
-            != VehicleTypes::MavCmdResultFailureNoResponseToCommand);
-    QVERIFY(VehicleTypes::MavCmdResultFailureAuthorizationDenied
-            != VehicleTypes::MavCmdResultFailureDuplicateCommand);
-    QVERIFY(VehicleTypes::MavCmdResultFailureAuthorizationDenied
-            != VehicleTypes::MavCmdResultCommandResultOnly);
+    QVERIFY(VehicleTypes::MavCmdResultFailureAuthorizationDenied !=
+            VehicleTypes::MavCmdResultFailureNoResponseToCommand);
+    QVERIFY(VehicleTypes::MavCmdResultFailureAuthorizationDenied != VehicleTypes::MavCmdResultFailureDuplicateCommand);
+    QVERIFY(VehicleTypes::MavCmdResultFailureAuthorizationDenied != VehicleTypes::MavCmdResultCommandResultOnly);
 }
 
 void MavCommandAuthorizationTest::_testDenialCodeRenders()
 {
-    const QString text =
-        MavCommandQueue::failureCodeToString(VehicleTypes::MavCmdResultFailureAuthorizationDenied);
+    const QString text = MavCommandQueue::failureCodeToString(VehicleTypes::MavCmdResultFailureAuthorizationDenied);
 
     QVERIFY(!text.isEmpty());
     QVERIFY(!text.startsWith(QStringLiteral("Unknown")));
@@ -64,12 +61,12 @@ void MavCommandAuthorizationTest::_testDefaultHookAuthorizesCommands()
     QGCCorePlugin* const plugin = QGCCorePlugin::instance();
     QVERIFY(plugin != nullptr);
 
-    QVERIFY(plugin->authorizeMavCommand(nullptr, MAV_COMP_ID_AUTOPILOT1, MAV_CMD_NAV_TAKEOFF, false,
-                                        0.0f, 0.0f, 0.0f, 0.0f, 0.0, 0.0, 0.0f));
-    QVERIFY(plugin->authorizeMavCommand(nullptr, MAV_COMP_ID_AUTOPILOT1, MAV_CMD_COMPONENT_ARM_DISARM, false,
-                                        1.0f, 0.0f, 0.0f, 0.0f, 0.0, 0.0, 0.0f));
-    QVERIFY(plugin->authorizeMavCommand(nullptr, MAV_COMP_ID_AUTOPILOT1, MAV_CMD_DO_SET_MODE, true,
-                                        0.0f, 0.0f, 0.0f, 0.0f, 0.0, 0.0, 0.0f));
+    QVERIFY(plugin->authorizeMavCommand(nullptr, MAV_COMP_ID_AUTOPILOT1, MAV_CMD_NAV_TAKEOFF, false, 0.0f, 0.0f, 0.0f,
+                                        0.0f, 0.0, 0.0, 0.0f));
+    QVERIFY(plugin->authorizeMavCommand(nullptr, MAV_COMP_ID_AUTOPILOT1, MAV_CMD_COMPONENT_ARM_DISARM, false, 1.0f,
+                                        0.0f, 0.0f, 0.0f, 0.0, 0.0, 0.0f));
+    QVERIFY(plugin->authorizeMavCommand(nullptr, MAV_COMP_ID_AUTOPILOT1, MAV_CMD_DO_SET_MODE, true, 0.0f, 0.0f, 0.0f,
+                                        0.0f, 0.0, 0.0, 0.0f));
 }
 
 void MavCommandAuthorizationTest::_testDefaultHookIgnoresNullVehicle()
@@ -81,7 +78,7 @@ void MavCommandAuthorizationTest::_testDefaultHookIgnoresNullVehicle()
     QVERIFY(plugin->authorizeMavCommand(nullptr, 0, 0, false, 0.0f, 0.0f, 0.0f, 0.0f, 0.0, 0.0, 0.0f));
 }
 
-#ifdef QGC_CUSTOM_BUILD
+#ifdef QGC_CUSTOM_COMMAND_AUTHORIZER
 
 namespace {
 
@@ -90,7 +87,8 @@ class StubIdentityProvider : public AeroraIdentityProvider
 {
 public:
     explicit StubIdentityProvider(AeroraOperatorIdentity identity)
-        : _identity(std::move(identity)) {}
+        : _identity(std::move(identity))
+    {}
 
     [[nodiscard]] AeroraOperatorIdentity currentIdentity() const override { return _identity; }
 
@@ -102,12 +100,10 @@ class StubRoleResolver : public AeroraRoleResolver
 {
 public:
     explicit StubRoleResolver(AeroraRoleAssignment assignment)
-        : _assignment(std::move(assignment)) {}
+        : _assignment(std::move(assignment))
+    {}
 
-    [[nodiscard]] AeroraRoleAssignment resolve(const AeroraOperatorIdentity&) const override
-    {
-        return _assignment;
-    }
+    [[nodiscard]] AeroraRoleAssignment resolve(const AeroraOperatorIdentity&) const override { return _assignment; }
 
 private:
     AeroraRoleAssignment _assignment;
@@ -121,7 +117,8 @@ public:
     StubPolicy(bool configured, AeroraAuthorizationOutcome outcome, QString reasonCode)
         : _configured(configured)
         , _outcome(outcome)
-        , _reasonCode(std::move(reasonCode)) {}
+        , _reasonCode(std::move(reasonCode))
+    {}
 
     [[nodiscard]] bool isConfigured() const override { return _configured; }
 
@@ -193,10 +190,8 @@ QRegularExpression denialWarningPattern()
     return QRegularExpression(QStringLiteral("denied mavCommand"));
 }
 
-void installChain(std::unique_ptr<AeroraIdentityProvider> identity,
-                  std::unique_ptr<AeroraRoleResolver> resolver,
-                  std::unique_ptr<AeroraAuthorizationPolicy> policy,
-                  std::shared_ptr<AeroraAuditSink> sink)
+void installChain(std::unique_ptr<AeroraIdentityProvider> identity, std::unique_ptr<AeroraRoleResolver> resolver,
+                  std::unique_ptr<AeroraAuthorizationPolicy> policy, std::shared_ptr<AeroraAuditSink> sink)
 {
     AeroraCommandAuthorizer* const authorizer = AeroraCommandAuthorizer::instance();
     authorizer->setIdentityProvider(std::move(identity));
@@ -232,7 +227,7 @@ std::unique_ptr<AeroraAuthorizationPolicy> denyingPolicy()
                                         QStringLiteral("policy.refused"));
 }
 
-} // namespace
+}  // namespace
 
 void MavCommandAuthorizationTest::cleanup()
 {
@@ -290,12 +285,12 @@ void MavCommandAuthorizationTest::_testMissingCollaboratorDenies_data()
 
     // Each row removes exactly one stage. No combination may produce an allow: a permissive
     // path must not be reconstructable by assembling the chain differently.
-    QTest::newRow("no policy")
-        << true << true << false << static_cast<int>(AeroraAuthorizationOutcome::DeniedNotConfigured);
+    QTest::newRow("no policy") << true << true << false
+                               << static_cast<int>(AeroraAuthorizationOutcome::DeniedNotConfigured);
     QTest::newRow("no identity provider")
         << false << true << true << static_cast<int>(AeroraAuthorizationOutcome::DeniedNoIdentity);
-    QTest::newRow("no role resolver")
-        << true << false << true << static_cast<int>(AeroraAuthorizationOutcome::DeniedRoleUnresolved);
+    QTest::newRow("no role resolver") << true << false << true
+                                      << static_cast<int>(AeroraAuthorizationOutcome::DeniedRoleUnresolved);
 }
 
 void MavCommandAuthorizationTest::_testMissingCollaboratorDenies()
@@ -305,11 +300,9 @@ void MavCommandAuthorizationTest::_testMissingCollaboratorDenies()
     QFETCH(bool, policyConfigured);
     QFETCH(int, expectedOutcome);
 
-    installChain(withIdentity ? validIdentity() : nullptr,
-                 withResolver ? resolvedRoles() : nullptr,
-                 policyConfigured
-                     ? allowingPolicy()
-                     : std::make_unique<StubPolicy>(false, AeroraAuthorizationOutcome::Allowed, QString()),
+    installChain(withIdentity ? validIdentity() : nullptr, withResolver ? resolvedRoles() : nullptr,
+                 policyConfigured ? allowingPolicy()
+                                  : std::make_unique<StubPolicy>(false, AeroraAuthorizationOutcome::Allowed, QString()),
                  nullptr);
 
     AeroraCommandAuthorizer* const authorizer = AeroraCommandAuthorizer::instance();
@@ -331,12 +324,10 @@ void MavCommandAuthorizationTest::_testInvalidIdentityDenies()
     unauthenticated.opaqueId = QStringLiteral("opaque-operator-1");
     unauthenticated.authenticated = false;
 
-    installChain(std::make_unique<StubIdentityProvider>(unauthenticated), resolvedRoles(),
-                 allowingPolicy(), nullptr);
+    installChain(std::make_unique<StubIdentityProvider>(unauthenticated), resolvedRoles(), allowingPolicy(), nullptr);
 
     expectLogMessage(kAuthorizationLogCategory, QtWarningMsg, denialWarningPattern());
-    const AeroraAuthorizationDecision decision =
-        AeroraCommandAuthorizer::instance()->authorize(makeOperation(1, true));
+    const AeroraAuthorizationDecision decision = AeroraCommandAuthorizer::instance()->authorize(makeOperation(1, true));
     verifyExpectedLogMessage();
 
     QCOMPARE(static_cast<int>(decision.outcome), static_cast<int>(AeroraAuthorizationOutcome::DeniedNoIdentity));
@@ -349,12 +340,10 @@ void MavCommandAuthorizationTest::_testUnresolvedRoleDenies()
     unresolved.resolved = false;
     unresolved.roleIds = QStringList{QStringLiteral("ignored-because-unresolved")};
 
-    installChain(validIdentity(), std::make_unique<StubRoleResolver>(unresolved), allowingPolicy(),
-                 nullptr);
+    installChain(validIdentity(), std::make_unique<StubRoleResolver>(unresolved), allowingPolicy(), nullptr);
 
     expectLogMessage(kAuthorizationLogCategory, QtWarningMsg, denialWarningPattern());
-    const AeroraAuthorizationDecision decision =
-        AeroraCommandAuthorizer::instance()->authorize(makeOperation(1, true));
+    const AeroraAuthorizationDecision decision = AeroraCommandAuthorizer::instance()->authorize(makeOperation(1, true));
     verifyExpectedLogMessage();
 
     QCOMPARE(static_cast<int>(decision.outcome), static_cast<int>(AeroraAuthorizationOutcome::DeniedRoleUnresolved));
@@ -371,20 +360,17 @@ void MavCommandAuthorizationTest::_testResolvedButEmptyRoleSetReachesPolicy()
     resolvedEmpty.roleIds = QStringList();
     QVERIFY(!resolvedEmpty.hasAnyRole());
 
-    installChain(validIdentity(), std::make_unique<StubRoleResolver>(resolvedEmpty), denyingPolicy(),
-                 nullptr);
+    installChain(validIdentity(), std::make_unique<StubRoleResolver>(resolvedEmpty), denyingPolicy(), nullptr);
 
     expectLogMessage(kAuthorizationLogCategory, QtWarningMsg, denialWarningPattern());
-    const AeroraAuthorizationDecision decision =
-        AeroraCommandAuthorizer::instance()->authorize(makeOperation(1, true));
+    const AeroraAuthorizationDecision decision = AeroraCommandAuthorizer::instance()->authorize(makeOperation(1, true));
     verifyExpectedLogMessage();
 
     // DeniedByPolicy with the policy's own reason code is only reachable through
     // AeroraAuthorizationPolicy::evaluate(). Had the chain short-circuited on the empty set it
     // would have reported DeniedRoleUnresolved and no reason code of the policy's choosing, so this
     // pair is what proves the policy was actually consulted.
-    QCOMPARE(static_cast<int>(decision.outcome),
-             static_cast<int>(AeroraAuthorizationOutcome::DeniedByPolicy));
+    QCOMPARE(static_cast<int>(decision.outcome), static_cast<int>(AeroraAuthorizationOutcome::DeniedByPolicy));
     QCOMPARE(decision.reasonCode, QStringLiteral("policy.refused"));
 }
 
@@ -424,8 +410,7 @@ void MavCommandAuthorizationTest::_testDenialIsAuditableWithReasonAndVehicle()
     // multi-vehicle station.
     QVERIFY(denial.vehicleResolved);
     QCOMPARE(denial.vehicleMavlinkSystemId, 42);
-    QCOMPARE(denial.detail.value(QStringLiteral("mavCommand")).toInt(),
-             static_cast<int>(MAV_CMD_COMPONENT_ARM_DISARM));
+    QCOMPARE(denial.detail.value(QStringLiteral("mavCommand")).toInt(), static_cast<int>(MAV_CMD_COMPONENT_ARM_DISARM));
 
     // The sink must not overstate what it is. Durability and tamper-evidence are unresolved
     // (Q-037 / Q4-003) and nothing may claim them by default.
@@ -465,5 +450,5 @@ void MavCommandAuthorizationTest::_testMissingAuditSinkIsAccountedNotSilent()
     QVERIFY(authorizer->droppedAuditRecordCount() > before);
 }
 
-#endif // QGC_CUSTOM_BUILD
+#endif  // QGC_CUSTOM_COMMAND_AUTHORIZER
 UT_REGISTER_TEST(MavCommandAuthorizationTest, TestLabel::Unit, TestLabel::Vehicle)
