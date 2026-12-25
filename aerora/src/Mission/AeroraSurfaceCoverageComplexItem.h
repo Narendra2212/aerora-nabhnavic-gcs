@@ -5,6 +5,7 @@
 #include <QtCore/QList>
 #include <QtCore/QMap>
 #include <QtCore/QString>
+#include <QtPositioning/QGeoCoordinate>
 
 #include "ComplexMissionItem.h"
 #include "QGCMapPolygon.h"
@@ -101,8 +102,12 @@ public:
     /// Non-empty when no working distance is set, when any flown segment comes closer to the surface than
     /// that distance, when an obstruction is missing its outline, height or clearance, or when any flown
     /// segment enters an obstruction's keep-out volume: its outline grown by its clearance, from launch
-    /// altitude up to its height plus its clearance. The path is refused and not rerouted. Legs to and
-    /// from neighbouring mission items are outside this item and are not checked.
+    /// altitude up to its height plus its clearance.
+    ///
+    /// Travel legs are held to the same volumes, and to the surface grown by the working distance: every leg
+    /// between items of the plan, the climb from launch and the return to it. The path is refused and not
+    /// rerouted. Not checked: the inside of other complex items, legs created by a DO_JUMP, and any return
+    /// the aircraft starts by itself.
     [[nodiscard]] QString pathProblem() const;
 
     /// Index of the obstruction whose outline is being edited on the map, or -1 for the surface itself.
@@ -260,6 +265,25 @@ private slots:
     void _pathInputsChanged();
 
 private:
+    /// One straight flight outside the surface passes. Altitudes are above launch, NaN when unknown.
+    struct TravelLeg
+    {
+        QGeoCoordinate from;
+        QGeoCoordinate to;
+        double fromAltitude;
+        double toAltitude;
+        QString description;
+    };
+
+    /// Every leg the plan flies between its items, from the climb at launch to the return there.
+    [[nodiscard]] QList<TravelLeg> _travelLegs() const;
+
+    /// Why a travel leg is not flyable past this surface, or an empty string when all are.
+    [[nodiscard]] QString _travelLegProblem() const;
+
+    /// The working distance less the rounding a path flown exactly at it may show.
+    [[nodiscard]] double _leastSeparation() const;
+
     /// Altitude of the topmost pass, or `startAltitude` when no pass is configured.
     [[nodiscard]] double _topPassAltitude() const;
 

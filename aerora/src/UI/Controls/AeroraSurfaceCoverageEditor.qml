@@ -110,7 +110,7 @@ Rectangle {
             Layout.fillWidth: true
             wrapMode: Text.WordWrap
             font.pointSize: ScreenTools.smallFontPointSize
-            text: qsTr("The path is checked, not rerouted: a pass inside an obstruction's clearance blocks upload. Height is the top of the obstruction above launch, and everything below it counts as blocked.")
+            text: qsTr("The path is checked, not rerouted: a pass or a travel leg inside an obstruction's clearance blocks upload. Height is the top of the obstruction above launch, and everything below it counts as blocked.")
         }
 
         Repeater {

@@ -1079,5 +1079,15 @@ closer to the surface than that distance, as it does at a notch too narrow for i
 An obstruction **refuses** the plan and does not reroute it. Its keep-out volume is its outline grown by
 the clearance, from launch altitude up to the height plus the clearance. If any flown segment enters
 it, or if its outline, height or clearance is unset, `readyForSaveState()` is `NotReadyForSaveData`,
-the editor says why, and `appendMissionItems()` emits nothing. Legs between this item and its
-neighbours belong to `MissionController` and are not checked.
+the editor says why, and `appendMissionItems()` emits nothing.
+
+Travel legs are held to the same volumes, and to the surface itself grown by the working distance and
+reaching from launch altitude to the top of the worked height plus the working distance. That covers every
+leg between items of the plan, the climb from launch, the return to launch and the descent there. How an
+aircraft changes altitude along a leg is up to its firmware, so a leg counts as flown at its lower end, and
+one whose altitude is unknown is never clear. A return to launch counts as flown at the altitude it starts
+from. A plan with no takeoff item is checked as a vertical climb at launch to the first item's altitude.
+
+Three things are not checked: the inside of other complex items, legs created by `MAV_CMD_DO_JUMP`, and a
+return the aircraft starts by itself. A structure taller than the worked height needs its true height
+checked by the operator, because the item only knows the part it works.

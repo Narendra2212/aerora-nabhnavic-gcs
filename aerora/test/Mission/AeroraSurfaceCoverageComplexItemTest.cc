@@ -1,5 +1,6 @@
 #include "AeroraSurfaceCoverageComplexItemTest.h"
 
+#include <QtCore/QCoreApplication>
 #include <QtCore/QJsonArray>
 #include <QtCore/QJsonObject>
 #include <QtCore/QObject>
@@ -11,7 +12,9 @@
 #include "AeroraSurfaceCoverageComplexItem.h"
 #include "AeroraSurfaceObstruction.h"
 #include "CoordFixtures.h"
+#include "MissionController.h"
 #include "MissionItem.h"
+#include "SimpleMissionItem.h"
 
 namespace {
 
@@ -26,6 +29,12 @@ QList<QGeoCoordinate> square(const QGeoCoordinate& center, double halfSize)
             south.atDistanceAndAzimuth(halfSize, 90.0), south.atDistanceAndAzimuth(halfSize, 270.0)};
 }
 
+/// A position in metres east and north of the middle of the surface.
+QGeoCoordinate at(double east, double north)
+{
+    return TestFixtures::Coord::zurich().atDistanceAndAzimuth(east, 90.0).atDistanceAndAzimuth(north, 0.0);
+}
+
 }  // namespace
 
 void AeroraSurfaceCoverageComplexItemTest::init()
@@ -37,13 +46,43 @@ AeroraSurfaceCoverageComplexItem* AeroraSurfaceCoverageComplexItemTest::_makeIte
 {
     // Owned by the plan controller, which the base class deletes.
     auto* const item = new AeroraSurfaceCoverageComplexItem(planController(), false /* flyView */);
+    _configure(item);
+    return item;
+}
+
+void AeroraSurfaceCoverageComplexItemTest::_configure(AeroraSurfaceCoverageComplexItem* item) const
+{
     item->surfacePolygon()->setPath(square(TestFixtures::Coord::zurich(), kSurfaceHalfSize));
     item->workingDistance()->setRawValue(5.0);
     item->surfaceHeight()->setRawValue(10.0);
     item->passInterval()->setRawValue(5.0);
     item->startAltitude()->setRawValue(10.0);
     item->entryAltitude()->setRawValue(20.0);
-    return item;
+}
+
+void AeroraSurfaceCoverageComplexItemTest::_makePlan(const QGeoCoordinate& launch, double takeoffAltitude,
+                                                     AeroraSurfaceCoverageComplexItem*& item)
+{
+    missionController()->setHomePosition(launch);
+    auto* const takeoff = qobject_cast<SimpleMissionItem*>(missionController()->insertTakeoffItem(launch, 1));
+    QVERIFY(takeoff);
+    takeoff->altitude()->setRawValue(takeoffAltitude);
+
+    item = qobject_cast<AeroraSurfaceCoverageComplexItem*>(missionController()->insertComplexMissionItem(
+        QString::fromLatin1(AeroraSurfaceCoverageComplexItem::canonicalName), TestFixtures::Coord::zurich(), -1));
+    QVERIFY(item);
+    _configure(item);
+}
+
+SimpleMissionItem* AeroraSurfaceCoverageComplexItemTest::_insertWaypoint(const QGeoCoordinate& coordinate,
+                                                                         double altitude, int index)
+{
+    auto* const waypoint =
+        qobject_cast<SimpleMissionItem*>(missionController()->insertSimpleMissionItem(coordinate, index));
+    if (waypoint) {
+        waypoint->altitude()->setRawValue(altitude);
+    }
+    return waypoint;
 }
 
 QGeoCoordinate AeroraSurfaceCoverageComplexItemTest::_besideFirstLeg(AeroraSurfaceCoverageComplexItem* item,
@@ -93,12 +132,7 @@ void AeroraSurfaceCoverageComplexItemTest::_pathIsRefusedUnlessItKeepsTheWorking
     QTest::addColumn<double>("workingDistance");
     QTest::addColumn<bool>("expectRefused");
 
-    const QGeoCoordinate center = TestFixtures::Coord::zurich();
-    const auto at = [&center](double east, double north) {
-        return center.atDistanceAndAzimuth(east, 90.0).atDistanceAndAzimuth(north, 0.0);
-    };
-
-    const QList<QGeoCoordinate> clockwise = square(center, kSurfaceHalfSize);
+    const QList<QGeoCoordinate> clockwise = square(TestFixtures::Coord::zurich(), kSurfaceHalfSize);
     const QList<QGeoCoordinate> counterClockwise(clockwise.crbegin(), clockwise.crend());
 
     // A 4 m wide notch in the north side.
@@ -246,6 +280,99 @@ void AeroraSurfaceCoverageComplexItemTest::_removingAnObstructionResetsTheEdited
     QCOMPARE(item->obstructions()->count(), 1);
 
     item->removeObstruction(0);
+    _verifyRefused(item, false);
+}
+
+void AeroraSurfaceCoverageComplexItemTest::_travelLegIsRefusedOnlyInsideTheKeepOutVolume_data()
+{
+    QTest::addColumn<QGeoCoordinate>("center");
+    QTest::addColumn<double>("height");
+    QTest::addColumn<double>("clearance");
+    QTest::addColumn<double>("takeoffAltitude");
+    QTest::addColumn<bool>("expectRefused");
+
+    // Launch is 100 m west and 100 m north. The path is entered at the north west corner, at 20 m.
+    QTest::newRow("across the leg") << at(-60.0, 60.0) << 30.0 << 4.0 << 20.0 << true;
+    QTest::newRow("beside the leg, within clearance") << at(-60.0, 66.0) << 30.0 << 4.0 << 20.0 << true;
+    QTest::newRow("beside the leg, outside clearance") << at(-60.0, 66.0) << 30.0 << 1.5 << 20.0 << false;
+    QTest::newRow("below the leg, within clearance") << at(-60.0, 60.0) << 18.0 << 4.0 << 20.0 << true;
+    QTest::newRow("below the leg, outside clearance") << at(-60.0, 60.0) << 10.0 << 4.0 << 20.0 << false;
+    QTest::newRow("below only the high end of the leg") << at(-60.0, 60.0) << 25.0 << 4.0 << 60.0 << true;
+    QTest::newRow("beside the climb at launch") << at(-103.0, 103.0) << 5.0 << 4.0 << 20.0 << true;
+}
+
+void AeroraSurfaceCoverageComplexItemTest::_travelLegIsRefusedOnlyInsideTheKeepOutVolume()
+{
+    QFETCH(QGeoCoordinate, center);
+    QFETCH(double, height);
+    QFETCH(double, clearance);
+    QFETCH(double, takeoffAltitude);
+    QFETCH(bool, expectRefused);
+
+    AeroraSurfaceCoverageComplexItem* item = nullptr;
+    _makePlan(at(-100.0, 100.0), takeoffAltitude, item);
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+    _verifyRefused(item, false);
+
+    _setObstruction(item, center, 1.0, height, clearance);
+    _verifyRefused(item, expectRefused);
+}
+
+void AeroraSurfaceCoverageComplexItemTest::_travelLegThroughTheSurfaceIsRefused()
+{
+    // The path is entered at the north west corner, so a straight leg from the south east crosses the surface.
+    AeroraSurfaceCoverageComplexItem* item = nullptr;
+    _makePlan(at(100.0, -100.0), 40.0, item);
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+    _verifyRefused(item, true);
+
+    item->entryAltitude()->setRawValue(40.0);
+    _verifyRefused(item, false);
+}
+
+void AeroraSurfaceCoverageComplexItemTest::_returnToLaunchIsChecked()
+{
+    AeroraSurfaceCoverageComplexItem* item = nullptr;
+    _makePlan(at(-100.0, 100.0), 20.0, item);
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+    QVERIFY(_insertWaypoint(at(0.0, 100.0), 20.0, -1));
+    _setObstruction(item, at(-50.0, 100.0), 1.0, 30.0, 4.0);
+    _verifyRefused(item, false);
+
+    QVERIFY(missionController()->insertLandItem(at(-100.0, 100.0), -1));
+    _verifyRefused(item, true);
+}
+
+void AeroraSurfaceCoverageComplexItemTest::_movingAnotherItemReevaluatesTheTravelLegs()
+{
+    AeroraSurfaceCoverageComplexItem* item = nullptr;
+    _makePlan(at(-100.0, 100.0), 20.0, item);
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+    _setObstruction(item, at(-60.0, 60.0), 1.0, 10.0, 4.0);
+    SimpleMissionItem* const waypoint = _insertWaypoint(at(-60.0, 60.0), 20.0, 2);
+    QVERIFY(waypoint);
+    _verifyRefused(item, false);
+
+    // Let the recalculation queued by building the plan finish, so only the edits below are counted.
+    QTRY_COMPARE_WITH_TIMEOUT(missionController()->simpleFlightPathSegments()->count(), 3, TestTimeout::mediumMs());
+    QCoreApplication::processEvents();
+
+    QSignalSpy problemSpy(item, &AeroraSurfaceCoverageComplexItem::pathProblemChanged);
+    waypoint->altitude()->setRawValue(5.0);
+    QTRY_VERIFY_WITH_TIMEOUT(problemSpy.count() > 0, TestTimeout::mediumMs());
+    _verifyRefused(item, true);
+
+    problemSpy.clear();
+    waypoint->setCoordinate(at(-100.0, 0.0));
+    QTRY_VERIFY_WITH_TIMEOUT(problemSpy.count() > 0, TestTimeout::mediumMs());
     _verifyRefused(item, false);
 }
 
