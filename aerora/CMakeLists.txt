@@ -574,8 +574,12 @@ set(CUSTOM_LIBRARIES
 # Vehicle. It is a compile definition, not a runtime feature flag, and it pairs with
 # `friend class AeroraVehicleFactGroupRegistrar;` in src/Vehicle/Vehicle.h. Both halves are now
 # applied; defining this without the friend declaration would be a compile error. See ADR-016.
+#
+# QGC_CUSTOM_COMMAND_AUTHORIZER tells MavCommandAuthorizationTest that this custom build supplies the
+# command authorization chain it covers. QGC_CUSTOM_BUILD cannot: custom-example defines it too.
 set(CUSTOM_DEFINITIONS
     QGC_CUSTOM_BUILD CUSTOMHEADER="AeroraCorePlugin.h" CUSTOMCLASS=AeroraCorePlugin AERORA_VEHICLE_FACTGROUP_FRIENDSHIP
+    QGC_CUSTOM_COMMAND_AUTHORIZER
     PARENT_SCOPE
 )
 
