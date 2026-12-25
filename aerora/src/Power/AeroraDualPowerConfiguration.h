@@ -9,6 +9,7 @@
 /// Defined in AeroraDualPowerConfiguration.cc.
 Q_DECLARE_LOGGING_CATEGORY(AeroraDualPowerLog)
 
+class Fact;
 class Vehicle;
 
 /// \brief What the aircraft is **configured** for on a dual-power airframe, read from its own
@@ -241,7 +242,7 @@ public:
     /// Re-reads every parameter and emits configurationChanged() if any reading moved.
     ///
     /// Called on construction, when the vehicle's parameters become ready, and when one of the
-    /// three parameters changes. Public so a test can drive it without a parameter signal.
+    /// three parameters is reported by the vehicle. Public so a test can drive it without a parameter signal.
     void refresh();
 
 signals:
@@ -260,6 +261,9 @@ private:
     [[nodiscard]] float _readFloat(const char* name, bool& known) const;
 
     void _connectParameterSignals();
+
+    /// Follows \a fact when it is one of the parameters this class reads. Ignored otherwise.
+    void _watchParameter(Fact* fact);
 
     QPointer<Vehicle> _vehicle;
 

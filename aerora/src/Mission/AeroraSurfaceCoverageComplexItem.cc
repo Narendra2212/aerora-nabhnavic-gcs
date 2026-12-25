@@ -1,15 +1,20 @@
 #include "AeroraSurfaceCoverageComplexItem.h"
 
+#include <algorithm>
 #include <limits>
 
 #include <QtCore/QJsonArray>
 #include <QtCore/QJsonObject>
+#include <QtCore/QLineF>
+#include <QtCore/QPointF>
+#include <QtGui/QPolygonF>
 
 #include "AeroraSurfaceObstruction.h"
 #include "JsonParsing.h"
 #include "MissionController.h"
 #include "MissionItem.h"
 #include "PlanMasterController.h"
+#include "QGCGeo.h"
 #include "QGCLoggingCategory.h"
 
 QGC_LOGGING_CATEGORY(AeroraSurfaceCoverageLog, "aerora.mission.surfacecoverage")
@@ -21,6 +26,65 @@ namespace {
 int itemsPerLayer(int vertexCount)
 {
     return vertexCount > 0 ? vertexCount + 1 : 0;
+}
+
+/// Local east/north position in metres relative to \a origin.
+QPointF toLocalMetres(const QGeoCoordinate& coordinate, const QGeoCoordinate& origin)
+{
+    double north = 0.0;
+    double east = 0.0;
+    double down = 0.0;
+    QGCGeo::convertGeoToNed(coordinate, origin, north, east, down);
+    return QPointF(east, north);
+}
+
+QPolygonF toLocalMetres(const QList<QGeoCoordinate>& coordinates, const QGeoCoordinate& origin)
+{
+    QPolygonF polygon;
+    for (const QGeoCoordinate& coordinate : coordinates) {
+        polygon.append(toLocalMetres(coordinate, origin));
+    }
+    return polygon;
+}
+
+double distanceToSegment(const QPointF& point, const QLineF& segment)
+{
+    const QPointF direction = segment.p2() - segment.p1();
+    const double lengthSquared = QPointF::dotProduct(direction, direction);
+    if (lengthSquared <= 0.0) {
+        return QLineF(point, segment.p1()).length();
+    }
+    const double along = std::clamp(QPointF::dotProduct(point - segment.p1(), direction) / lengthSquared, 0.0, 1.0);
+    return QLineF(point, segment.p1() + (direction * along)).length();
+}
+
+/// Shortest distance from \a segment to the filled \a polygon. Zero when they touch or overlap.
+double distanceToPolygon(const QLineF& segment, const QPolygonF& polygon)
+{
+    if (polygon.containsPoint(segment.p1(), Qt::OddEvenFill)) {
+        return 0.0;
+    }
+
+    double shortest = std::numeric_limits<double>::max();
+    for (int i = 0; i < polygon.count(); i++) {
+        const QLineF edge(polygon[i], polygon[(i + 1) % polygon.count()]);
+        if (segment.intersects(edge) == QLineF::BoundedIntersection) {
+            return 0.0;
+        }
+        shortest = std::min({shortest, distanceToSegment(segment.p1(), edge), distanceToSegment(segment.p2(), edge),
+                             distanceToSegment(edge.p1(), segment), distanceToSegment(edge.p2(), segment)});
+    }
+    return shortest;
+}
+
+/// Shortest distance from the closed \a path to the filled \a polygon.
+double distanceToPolygon(const QPolygonF& path, const QPolygonF& polygon)
+{
+    double shortest = std::numeric_limits<double>::max();
+    for (int i = 0; i < path.count(); i++) {
+        shortest = std::min(shortest, distanceToPolygon(QLineF(path[i], path[(i + 1) % path.count()]), polygon));
+    }
+    return shortest;
 }
 
 }  // namespace
@@ -75,6 +139,14 @@ AeroraSurfaceCoverageComplexItem::AeroraSurfaceCoverageComplexItem(PlanMasterCon
     connect(&_passIntervalFact, &Fact::valueChanged, this,
             &AeroraSurfaceCoverageComplexItem::_updateLastSequenceNumber);
 
+    // Altitudes decide which obstructions the path clears. The other inputs arrive through
+    // _rebuildFlightPolygon() and layerCountChanged.
+    for (Fact* fact : {&_startAltitudeFact, &_entryAltitudeFact}) {
+        connect(fact, &Fact::valueChanged, this, &AeroraSurfaceCoverageComplexItem::_pathInputsChanged);
+    }
+    connect(this, &AeroraSurfaceCoverageComplexItem::layerCountChanged, this,
+            &AeroraSurfaceCoverageComplexItem::_pathInputsChanged);
+
     connect(this, &AeroraSurfaceCoverageComplexItem::coordinateChanged, this,
             &AeroraSurfaceCoverageComplexItem::entryCoordinateChanged);
     connect(this, &AeroraSurfaceCoverageComplexItem::coordinateChanged, this,
@@ -122,6 +194,8 @@ void AeroraSurfaceCoverageComplexItem::_rebuildFlightPolygon()
 
     const double workingDistance = _workingDistanceFact.rawValue().toDouble();
     if (workingDistance > 0.0) {
+        // offset() moves outward only for clockwise winding, and an outline can be traced either way.
+        _flightPolygon.verifyClockwiseWinding();
         _flightPolygon.offset(workingDistance);
     }
 
@@ -440,7 +514,7 @@ bool AeroraSurfaceCoverageComplexItem::load(const QJsonObject& complexObject, in
             _surfacePolygon.clear();
             return false;
         }
-        _obstructions.append(obstruction);
+        _appendObstruction(obstruction);
     }
 
     _rebuildFlightPolygon();
@@ -451,7 +525,150 @@ bool AeroraSurfaceCoverageComplexItem::load(const QJsonObject& complexObject, in
 
 void AeroraSurfaceCoverageComplexItem::_clearObstructions()
 {
+    setEditedObstruction(-1);
     _obstructions.clearAndDeleteContents();
+    _pathInputsChanged();
+}
+
+void AeroraSurfaceCoverageComplexItem::_appendObstruction(AeroraSurfaceObstruction* obstruction)
+{
+    obstruction->setParent(this);
+
+    connect(obstruction, &AeroraSurfaceObstruction::dirtyChanged, this,
+            &AeroraSurfaceCoverageComplexItem::_polygonDirtyChanged);
+    connect(obstruction->polygon(), &QGCMapPolygon::pathChanged, this,
+            &AeroraSurfaceCoverageComplexItem::_pathInputsChanged);
+    for (Fact* fact : {obstruction->height(), obstruction->clearance()}) {
+        connect(fact, &Fact::valueChanged, this, &AeroraSurfaceCoverageComplexItem::_pathInputsChanged);
+    }
+
+    _obstructions.append(obstruction);
+    _pathInputsChanged();
+}
+
+void AeroraSurfaceCoverageComplexItem::addObstruction()
+{
+    _appendObstruction(new AeroraSurfaceObstruction(this));
+    setEditedObstruction(_obstructions.count() - 1);
+    setDirty(true);
+}
+
+void AeroraSurfaceCoverageComplexItem::removeObstruction(int index)
+{
+    if (index < 0 || index >= _obstructions.count()) {
+        return;
+    }
+
+    // Cleared first so the map stops editing an outline that is about to go, and so the selection does
+    // not slide onto the obstruction that takes this index.
+    setEditedObstruction(-1);
+
+    QObject* obstruction = _obstructions.removeAt(index);
+    if (obstruction) {
+        obstruction->disconnect(this);
+        obstruction->deleteLater();
+    }
+
+    setDirty(true);
+    _pathInputsChanged();
+}
+
+void AeroraSurfaceCoverageComplexItem::setEditedObstruction(int index)
+{
+    const int bounded = (index >= 0 && index < _obstructions.count()) ? index : -1;
+    if (_editedObstruction == bounded) {
+        return;
+    }
+
+    _editedObstruction = bounded;
+    emit editedObstructionChanged();
+}
+
+void AeroraSurfaceCoverageComplexItem::_pathInputsChanged()
+{
+    emit pathProblemChanged();
+    emit readyForSaveStateChanged();
+}
+
+VisualMissionItem::ReadyForSaveState AeroraSurfaceCoverageComplexItem::readyForSaveState() const
+{
+    return pathProblem().isEmpty() ? ReadyForSave : NotReadyForSaveData;
+}
+
+QString AeroraSurfaceCoverageComplexItem::pathProblem() const
+{
+    // Negated so that a NaN is refused as well.
+    if (!(_workingDistanceFact.rawValue().toDouble() > 0.0)) {
+        return tr("Set a working distance. Without one the aircraft would fly on the surface itself.");
+    }
+    if (_pathCrowdsSurface()) {
+        return tr(
+            "The flight path comes closer to the surface than the working distance. Simplify the surface "
+            "outline or reduce the working distance.");
+    }
+
+    for (int i = 0; i < _obstructions.count(); i++) {
+        auto* obstruction = _obstructions.value<AeroraSurfaceObstruction*>(i);
+        if (!obstruction) {
+            continue;
+        }
+
+        // Unset values refuse the plan: skipping the obstruction would fly through something the
+        // operator marked. Negated so that a NaN is refused as well.
+        if (!obstruction->polygon()->isValid() || !(obstruction->height()->rawValue().toDouble() > 0.0) ||
+            !(obstruction->clearance()->rawValue().toDouble() > 0.0)) {
+            return tr("Obstruction %1 needs an outline, a height and a clearance.").arg(i + 1);
+        }
+        if (_pathEntersObstruction(obstruction)) {
+            return tr("The flight path comes too close to obstruction %1. Change the surface outline, the working "
+                      "distance or the altitudes.")
+                .arg(i + 1);
+        }
+    }
+
+    return QString();
+}
+
+bool AeroraSurfaceCoverageComplexItem::_pathCrowdsSurface() const
+{
+    if (_flightPolygon.count() == 0 || !_surfacePolygon.isValid()) {
+        return false;
+    }
+
+    // Measured rather than assumed from the offset: offset() leaves the outline unmoved when it fails, and
+    // folds the path into the surface at a notch narrower than twice the distance.
+    const QGeoCoordinate origin = _surfacePolygon.vertexCoordinate(0);
+    const double separation = distanceToPolygon(toLocalMetres(_flightPolygon.coordinateList(), origin),
+                                                toLocalMetres(_surfacePolygon.coordinateList(), origin));
+
+    // The path sits exactly at the working distance, so compare to within half the parameter's own resolution:
+    // the coordinate conversions round by far less than that.
+    const double resolution = std::pow(10.0, -_workingDistanceFact.decimalPlaces());
+    return separation < _workingDistanceFact.rawValue().toDouble() - (resolution / 2.0);
+}
+
+bool AeroraSurfaceCoverageComplexItem::_pathEntersObstruction(AeroraSurfaceObstruction* obstruction) const
+{
+    if (layerCount() <= 0 || _flightPolygon.count() == 0) {
+        return false;
+    }
+
+    const double clearance = obstruction->clearance()->rawValue().toDouble();
+    const double keepOutTop = obstruction->height()->rawValue().toDouble() + clearance;
+
+    const QGeoCoordinate origin = _flightPolygon.vertexCoordinate(0);
+    const QPolygonF path = toLocalMetres(_flightPolygon.coordinateList(), origin);
+    const QPolygonF outline = toLocalMetres(obstruction->polygon()->coordinateList(), origin);
+
+    // Passes stack upward from startAltitude, so the first pass is the lowest and decides for all.
+    const double startAltitude = _startAltitudeFact.rawValue().toDouble();
+    if (startAltitude < keepOutTop && distanceToPolygon(path, outline) < clearance) {
+        return true;
+    }
+
+    // The aircraft also moves vertically at the first vertex, from the entry altitude to the first pass.
+    const double lowestAltitude = std::min(startAltitude, _entryAltitudeFact.rawValue().toDouble());
+    return lowestAltitude < keepOutTop && distanceToPolygon(QLineF(path[0], path[0]), outline) < clearance;
 }
 
 void AeroraSurfaceCoverageComplexItem::appendMissionItems(QList<MissionItem*>& items, QObject* missionItemParent)
@@ -463,6 +680,13 @@ void AeroraSurfaceCoverageComplexItem::appendMissionItems(QList<MissionItem*>& i
         // empty contribution is what keeps that plan from looking flyable.
         qCDebug(AeroraSurfaceCoverageLog) << "no passes to emit:"
                                           << "layers" << layers << "flight vertices" << _flightPolygon.count();
+        return;
+    }
+
+    // The Plan view already refuses to upload an item that is not ready. This covers every other caller.
+    const QString problem = pathProblem();
+    if (!problem.isEmpty()) {
+        qCWarning(AeroraSurfaceCoverageLog) << "no passes emitted:" << problem;
         return;
     }
 

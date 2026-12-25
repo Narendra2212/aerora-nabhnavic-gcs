@@ -177,6 +177,8 @@ set(AERORA_PAYLOAD_POWER_TEST_SOURCES
     ${AERORA_PAYLOAD_POWER_TEST_DIR}/Power/AeroraPowerModelTest.h
     ${AERORA_PAYLOAD_POWER_TEST_DIR}/Power/AeroraDualPowerConfigurationTest.cc
     ${AERORA_PAYLOAD_POWER_TEST_DIR}/Power/AeroraDualPowerConfigurationTest.h
+    ${AERORA_PAYLOAD_POWER_TEST_DIR}/Power/AeroraDualPowerParameterTest.cc
+    ${AERORA_PAYLOAD_POWER_TEST_DIR}/Power/AeroraDualPowerParameterTest.h
 )
 
 set(AERORA_PAYLOAD_POWER_TEST_INCLUDE_DIRECTORIES
@@ -196,5 +198,5 @@ set(AERORA_PAYLOAD_POWER_TEST_INCLUDE_DIRECTORIES
 # the new Supervisory test include directory arrive through the variables above, which
 # aerora/CMakeLists.txt already appends wholesale.
 set(AERORA_PAYLOAD_POWER_TEST_NAMES AeroraReportedValueTest AeroraPayloadModelTest AeroraPowerModelTest
-                                    AeroraDualPowerConfigurationTest
+                                    AeroraDualPowerConfigurationTest AeroraDualPowerParameterTest
 )

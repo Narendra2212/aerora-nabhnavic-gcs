@@ -66,7 +66,7 @@
         },
         {
             "name": "ObstructionHeight",
-            "shortDesc": "Vertical extent of an obstruction on the worked surface.",
+            "shortDesc": "Height of the top of an obstruction above the launch altitude. Everything below it is treated as blocked.",
             "type": "double",
             "units": "vertical m",
             "decimalPlaces": 2
