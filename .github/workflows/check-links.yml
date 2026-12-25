@@ -35,6 +35,9 @@ jobs:
     name: Check Links
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      # Globs are quoted for lychee to expand: the action's shell has no globstar and stops at one level.
+      LYCHEE_ARGS: --config .lychee.toml --cache --max-cache-age 3d --no-progress "**/*.md" ".github/**/*.md"
 
     steps:
       - name: Harden Runner
@@ -64,10 +67,26 @@ jobs:
             lychee-v1-${{ runner.os }}-${{ hashFiles('.lychee.toml', '.github/workflows/check-links.yml') }}-
 
       - name: Check links
+        id: first-check
         uses: lycheeverse/lychee-action@v2
         with:
-          # Quoted for lychee to expand: the action's shell has no globstar and stops at one level.
-          args: --config .lychee.toml --cache --max-cache-age 3d --no-progress "**/*.md" ".github/**/*.md"
+          args: ${{ env.LYCHEE_ARGS }}
+          lycheeVersion: v0.22.0
+          failIfEmpty: true
+          fail: false
+
+      # lychee caches failures too, so a site that was briefly down would keep failing until they expire.
+      - name: Forget failed links
+        if: steps.first-check.outputs.exit_code != '0' && hashFiles('.lycheecache') != ''
+        run: |
+          sed -i -nE '/,2[0-9]{2},[0-9]+$/p' .lycheecache
+          sleep 120
+
+      - name: Recheck failed links
+        if: steps.first-check.outputs.exit_code != '0'
+        uses: lycheeverse/lychee-action@v2
+        with:
+          args: ${{ env.LYCHEE_ARGS }}
           lycheeVersion: v0.22.0
           failIfEmpty: true
           fail: ${{ github.event_name == 'pull_request' }}
