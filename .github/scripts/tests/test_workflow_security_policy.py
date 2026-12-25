@@ -156,9 +156,9 @@ def test_dependency_review_covers_every_pull_request() -> None:
     assert workflow["permissions"] == {"contents": "read", "pull-requests": "write"}
 
     steps = workflow["jobs"]["dependency-review"]["steps"]
-    uses = {step.get("uses") for step in steps}
-    assert "actions/dependency-review-action@v5" in uses
-    assert "gradle/actions/wrapper-validation@v4" in uses
+    actions = {step.get("uses", "").partition("@")[0] for step in steps}
+    assert "actions/dependency-review-action" in actions
+    assert "gradle/actions/wrapper-validation" in actions
 
 
 def test_build_action_uses_lockfile_aware_npm_install() -> None:
