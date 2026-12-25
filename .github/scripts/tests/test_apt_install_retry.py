@@ -129,6 +129,27 @@ def test_failures_preserve_timeout_policy_and_cache_ownership(tmp_path, monkeypa
     ]
 
 
+def test_renamed_packages_are_resolved_after_the_update(tmp_path, monkeypatch):
+    monkeypatch.setattr(Path, "home", lambda: tmp_path)
+    renamed = "libgstreamer-plugins-good1.0-dev"
+    replacement = "libgstreamer-plugins-extra1.0-dev"
+    calls = []
+
+    def run(command, **kwargs):
+        calls.append(command)
+        candidate = "(none)" if command[-1] == renamed else "1.0"
+        return subprocess.CompletedProcess(command, 0, stdout=f"  Candidate: {candidate}\n")
+
+    monkeypatch.setattr(apt_install_retry.subprocess, "run", run)
+    assert apt_install_retry.main(["--update", "cmake", renamed]) == 0
+
+    update = next(i for i, command in enumerate(calls) if "update" in command)
+    lookups = [i for i, command in enumerate(calls) if command[0] == "apt-cache"]
+    assert lookups and update < min(lookups)
+    install = next(command for command in calls if "install" in command)
+    assert install[-2:] == ["cmake", replacement]
+
+
 @pytest.mark.parametrize("args", [[], ["--install-timeout", "0", "pkg"], ["--unknown", "pkg"]])
 def test_invalid_arguments_fail_before_running_commands_without_site_packages(args):
     result = subprocess.run(
