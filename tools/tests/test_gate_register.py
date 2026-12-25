@@ -1239,5 +1239,6 @@ def test_every_derived_link_figure_follows_from_its_profile(
         if not profile.parameters:
             assert figure is None
             continue
+        assert figure is not None
         assert figure == DerivedFigure(value=yielded, revision=profile.revision)
         assert figure.revision == profile.revision
