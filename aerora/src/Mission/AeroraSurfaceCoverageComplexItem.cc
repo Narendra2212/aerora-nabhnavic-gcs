@@ -16,6 +16,8 @@
 #include "PlanMasterController.h"
 #include "QGCGeo.h"
 #include "QGCLoggingCategory.h"
+#include "SimpleMissionItem.h"
+#include "Vehicle.h"
 
 QGC_LOGGING_CATEGORY(AeroraSurfaceCoverageLog, "aerora.mission.surfacecoverage")
 
@@ -147,6 +149,23 @@ AeroraSurfaceCoverageComplexItem::AeroraSurfaceCoverageComplexItem(PlanMasterCon
     connect(this, &AeroraSurfaceCoverageComplexItem::layerCountChanged, this,
             &AeroraSurfaceCoverageComplexItem::_pathInputsChanged);
 
+    // Emitted after any leg in the plan has moved, so travel legs are checked again.
+    connect(_missionController, &MissionController::recalcTerrainProfile, this,
+            &AeroraSurfaceCoverageComplexItem::_pathInputsChanged);
+
+    // The planner draws and measures the legs to and from this item from these.
+    connect(&_entryAltitudeFact, &Fact::valueChanged, this, &AeroraSurfaceCoverageComplexItem::_amslEntryAltChanged);
+    connect(&_startAltitudeFact, &Fact::valueChanged, this, &AeroraSurfaceCoverageComplexItem::_amslExitAltChanged);
+    connect(this, &AeroraSurfaceCoverageComplexItem::layerCountChanged, this,
+            &AeroraSurfaceCoverageComplexItem::_amslExitAltChanged);
+    connect(this, &AeroraSurfaceCoverageComplexItem::layerCountChanged, this,
+            &AeroraSurfaceCoverageComplexItem::complexDistanceChanged);
+    for (const auto altitudeChanged : {&AeroraSurfaceCoverageComplexItem::amslEntryAltChanged,
+                                       &AeroraSurfaceCoverageComplexItem::amslExitAltChanged}) {
+        connect(this, altitudeChanged, this, &AeroraSurfaceCoverageComplexItem::minAMSLAltitudeChanged);
+        connect(this, altitudeChanged, this, &AeroraSurfaceCoverageComplexItem::maxAMSLAltitudeChanged);
+    }
+
     connect(this, &AeroraSurfaceCoverageComplexItem::coordinateChanged, this,
             &AeroraSurfaceCoverageComplexItem::entryCoordinateChanged);
     connect(this, &AeroraSurfaceCoverageComplexItem::coordinateChanged, this,
@@ -200,7 +219,15 @@ void AeroraSurfaceCoverageComplexItem::_rebuildFlightPolygon()
     }
 
     emit coordinateChanged(coordinate());
+    emit greatestDistanceToChanged();
     _updateLastSequenceNumber();
+
+    // The planner neither draws nor measures the legs to and from an incomplete item.
+    const bool incomplete = !_surfacePolygon.isValid();
+    if (_isIncomplete != incomplete) {
+        _isIncomplete = incomplete;
+        emit isIncompleteChanged();
+    }
 }
 
 void AeroraSurfaceCoverageComplexItem::_updateLastSequenceNumber()
@@ -626,7 +653,15 @@ QString AeroraSurfaceCoverageComplexItem::pathProblem() const
         }
     }
 
-    return QString();
+    return _travelLegProblem();
+}
+
+double AeroraSurfaceCoverageComplexItem::_leastSeparation() const
+{
+    // The path sits exactly at the working distance, so compare to within half the parameter's own resolution:
+    // the coordinate conversions round by far less than that.
+    const double resolution = std::pow(10.0, -_workingDistanceFact.decimalPlaces());
+    return _workingDistanceFact.rawValue().toDouble() - (resolution / 2.0);
 }
 
 bool AeroraSurfaceCoverageComplexItem::_pathCrowdsSurface() const
@@ -641,10 +676,132 @@ bool AeroraSurfaceCoverageComplexItem::_pathCrowdsSurface() const
     const double separation = distanceToPolygon(toLocalMetres(_flightPolygon.coordinateList(), origin),
                                                 toLocalMetres(_surfacePolygon.coordinateList(), origin));
 
-    // The path sits exactly at the working distance, so compare to within half the parameter's own resolution:
-    // the coordinate conversions round by far less than that.
-    const double resolution = std::pow(10.0, -_workingDistanceFact.decimalPlaces());
-    return separation < _workingDistanceFact.rawValue().toDouble() - (resolution / 2.0);
+    return separation < _leastSeparation();
+}
+
+QList<AeroraSurfaceCoverageComplexItem::TravelLeg> AeroraSurfaceCoverageComplexItem::_travelLegs() const
+{
+    QList<TravelLeg> legs;
+
+    QmlObjectListModel* const visualItems = _missionController->visualItems();
+    if (!visualItems) {
+        return legs;
+    }
+
+    const QGeoCoordinate launch = _missionController->plannedHomePosition();
+    const bool climbsVertically = !(_controllerVehicle && _controllerVehicle->fixedWing());
+
+    // Where the aircraft is before each item. Altitudes are above launch.
+    QGeoCoordinate position = launch;
+    double altitude = 0.0;
+    QString place = tr("launch");
+    bool airborne = false;
+
+    // Item 0 is the mission settings item, which holds the launch position.
+    for (int i = 1; i < visualItems->count(); i++) {
+        auto* const item = qobject_cast<VisualMissionItem*>(visualItems->get(i));
+        if (!item) {
+            continue;
+        }
+
+        auto* const simpleItem = qobject_cast<SimpleMissionItem*>(item);
+        if (simpleItem && simpleItem->mavCommand() == MAV_CMD_NAV_RETURN_TO_LAUNCH) {
+            // The return altitude is the aircraft's own setting. It may climb first and does not descend
+            // before it is back over launch, so the altitude it leaves at is the lowest it can fly.
+            legs.append({position, launch, altitude, altitude, tr("The return from %1 to launch").arg(place)});
+            legs.append({launch, launch, altitude, 0.0, tr("The descent at launch")});
+            break;
+        }
+
+        const auto* const surfaceItem = qobject_cast<const AeroraSurfaceCoverageComplexItem*>(item);
+        if (surfaceItem && surfaceItem->layerCount() <= 0) {
+            // Contributes nothing to the mission, so the aircraft flies straight past it.
+            continue;
+        }
+
+        const bool hasPosition = item->specifiesCoordinate() && !item->isStandaloneCoordinate();
+        if (!hasPosition && !item->isTakeoffItem() && !item->specifiesAltitudeOnly()) {
+            continue;
+        }
+
+        const QGeoCoordinate entry = hasPosition ? item->entryCoordinate() : position;
+        if (!entry.isValid()) {
+            continue;
+        }
+
+        double entryAltitude = item->amslEntryAlt() - launch.altitude();
+        double exitAltitude = item->amslExitAlt() - launch.altitude();
+        if (surfaceItem) {
+            entryAltitude = surfaceItem->_entryAltitudeFact.rawValue().toDouble();
+            exitAltitude = surfaceItem->_topPassAltitude();
+        } else if (simpleItem && simpleItem->altitudeFrame() == QGroundControlQmlGlobal::AltitudeFrameRelative) {
+            // Taken directly: the AMSL altitude of launch is unknown until terrain data arrives.
+            entryAltitude = exitAltitude = simpleItem->altitude()->rawValue().toDouble();
+        }
+
+        const QString destination = tr("item %1").arg(item->sequenceNumber());
+        if (climbsVertically && (item->isTakeoffItem() || !airborne)) {
+            legs.append({position, position, altitude, entryAltitude, tr("The climb at %1").arg(place)});
+            altitude = entryAltitude;
+        }
+        legs.append({position, entry, altitude, entryAltitude, tr("The leg from %1 to %2").arg(place, destination)});
+
+        position = hasPosition ? item->exitCoordinate() : position;
+        altitude = exitAltitude;
+        place = destination;
+        airborne = true;
+    }
+
+    return legs;
+}
+
+QString AeroraSurfaceCoverageComplexItem::_travelLegProblem() const
+{
+    struct KeepOut
+    {
+        QList<QGeoCoordinate> outline;
+        double clearance;
+        double top;
+        QString name;
+    };
+
+    QList<KeepOut> keepOuts;
+    if (_surfacePolygon.isValid()) {
+        const double top = _startAltitudeFact.rawValue().toDouble() + _surfaceHeightFact.rawValue().toDouble();
+        keepOuts.append({_surfacePolygon.coordinateList(), _leastSeparation(),
+                         top + _workingDistanceFact.rawValue().toDouble(), tr("the surface")});
+    }
+    for (int i = 0; i < _obstructions.count(); i++) {
+        if (auto* const obstruction = _obstructions.value<AeroraSurfaceObstruction*>(i)) {
+            const double clearance = obstruction->clearance()->rawValue().toDouble();
+            keepOuts.append({obstruction->polygon()->coordinateList(), clearance,
+                             obstruction->height()->rawValue().toDouble() + clearance,
+                             tr("obstruction %1").arg(i + 1)});
+        }
+    }
+
+    const QList<TravelLeg> legs = _travelLegs();
+    for (const KeepOut& keepOut : keepOuts) {
+        const QGeoCoordinate origin = keepOut.outline.first();
+        const QPolygonF outline = toLocalMetres(keepOut.outline, origin);
+
+        for (const TravelLeg& leg : legs) {
+            // How the aircraft changes altitude along a leg is up to its firmware, so the whole leg counts as
+            // flown at its lower end. An unknown altitude is NaN, which never counts as clear.
+            const bool passesAbove = leg.fromAltitude >= keepOut.top && leg.toAltitude >= keepOut.top;
+            if (passesAbove || !leg.from.isValid() || !leg.to.isValid()) {
+                continue;
+            }
+
+            const QLineF track(toLocalMetres(leg.from, origin), toLocalMetres(leg.to, origin));
+            if (distanceToPolygon(track, outline) < keepOut.clearance) {
+                return tr("%1 comes too close to %2. Add a waypoint that goes around it, or fly above it.")
+                    .arg(leg.description, keepOut.name);
+            }
+        }
+    }
+
+    return QString();
 }
 
 bool AeroraSurfaceCoverageComplexItem::_pathEntersObstruction(AeroraSurfaceObstruction* obstruction) const
