@@ -473,6 +473,15 @@ if(QGC_BUILD_TESTING)
     if(NOT WIN32)
         add_qgc_test(AeroraSceneAttachmentUITest LABELS Integration NoSanitizer TIMEOUT 180)
         add_qgc_test(
+            AeroraSurfaceCoverageUITest
+            LABELS
+            Integration
+            MissionManager
+            NoSanitizer
+            TIMEOUT
+            180
+        )
+        add_qgc_test(
             AeroraVehicleConfigUITest
             LABELS
             Integration
@@ -521,6 +530,7 @@ if(QGC_BUILD_TESTING)
     add_qgc_test(AeroraVehicleLifecycleTest LABELS Integration Vehicle)
     add_qgc_test(AeroraVehicleStoreTest LABELS Unit)
     add_qgc_test(AeroraMissionTest LABELS Unit MissionManager)
+    add_qgc_test(AeroraSurfaceCoverageComplexItemTest LABELS Unit MissionManager)
     add_qgc_test(AeroraSurfaceCoverageExtensionTest LABELS Unit MissionManager)
     add_qgc_test(AeroraSurfaceObstructionTest LABELS Unit MissionManager)
     add_qgc_test(AeroraMissionSyncTest LABELS Integration Vehicle MissionManager)

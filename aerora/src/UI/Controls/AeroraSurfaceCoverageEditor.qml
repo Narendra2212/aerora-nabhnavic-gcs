@@ -52,6 +52,15 @@ Rectangle {
         }
 
         QGCLabel {
+            objectName: "surfaceCoverageObstructionProblem"
+            Layout.fillWidth: true
+            wrapMode: Text.WordWrap
+            color: qgcPal.warningText
+            visible: text !== ""
+            text: root.missionItem ? root.missionItem.obstructionProblem : ""
+        }
+
+        QGCLabel {
             text: qsTr("Geometry")
             font.bold: true
         }
@@ -90,6 +99,66 @@ Rectangle {
                           root.missionItem.passDirection,
                           root.missionItem.actionInterval ]
                       : []
+        }
+
+        QGCLabel {
+            text: qsTr("Obstructions")
+            font.bold: true
+        }
+
+        QGCLabel {
+            Layout.fillWidth: true
+            wrapMode: Text.WordWrap
+            font.pointSize: ScreenTools.smallFontPointSize
+            text: qsTr("The path is checked, not rerouted: a pass inside an obstruction's clearance blocks upload. Height is the top of the obstruction above launch, and everything below it counts as blocked.")
+        }
+
+        Repeater {
+            model: root.missionItem ? root.missionItem.obstructions : null
+
+            delegate: ColumnLayout {
+                id: obstructionDelegate
+
+                required property int index
+                required property var object
+
+                readonly property bool _editing: root.missionItem.editedObstruction === index
+
+                Layout.fillWidth: true
+
+                QGCLabel {
+                    text: qsTr("Obstruction %1").arg(obstructionDelegate.index + 1)
+                }
+
+                FactTextFieldGrid {
+                    Layout.fillWidth: true
+                    factList: [ obstructionDelegate.object.height, obstructionDelegate.object.clearance ]
+                    factLabels: [ qsTr("Top above launch"), qsTr("Clearance") ]
+                }
+
+                RowLayout {
+                    Layout.fillWidth: true
+
+                    QGCButton {
+                        Layout.fillWidth: true
+                        text: obstructionDelegate._editing ? qsTr("Done") : qsTr("Edit on map")
+                        onClicked: root.missionItem.editedObstruction = obstructionDelegate._editing ? -1 : obstructionDelegate.index
+                    }
+
+                    QGCButton {
+                        Layout.fillWidth: true
+                        text: qsTr("Remove")
+                        onClicked: root.missionItem.removeObstruction(obstructionDelegate.index)
+                    }
+                }
+            }
+        }
+
+        QGCButton {
+            objectName: "surfaceCoverageAddObstruction"
+            Layout.fillWidth: true
+            text: qsTr("Add obstruction")
+            onClicked: root.missionItem.addObstruction()
         }
 
         QGCLabel {

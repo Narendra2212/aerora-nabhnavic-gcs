@@ -255,6 +255,8 @@ set(AERORA_UI_TEST_SOURCES
     ${AERORA_UI_TEST_DIR}/AeroraActionableControls.h
     ${AERORA_UI_TEST_DIR}/AeroraFlyViewOverlayUITest.cc
     ${AERORA_UI_TEST_DIR}/AeroraFlyViewOverlayUITest.h
+    ${AERORA_UI_TEST_DIR}/AeroraSurfaceCoverageUITest.cc
+    ${AERORA_UI_TEST_DIR}/AeroraSurfaceCoverageUITest.h
     ${AERORA_UI_TEST_DIR}/AeroraSceneBootOnlyTest.cc
     ${AERORA_UI_TEST_DIR}/AeroraSceneBootOnlyTest.h
     ${AERORA_UI_TEST_DIR}/AeroraSceneHarnessProbeTest.cc
@@ -288,6 +290,7 @@ set(AERORA_UI_TEST_INCLUDE_DIRECTORIES ${AERORA_UI_TEST_DIR} ${CMAKE_SOURCE_DIR}
 # would make aerora-manifest-check.ps1 check 4 fail permanently. See aerora/CMakeLists.txt.
 set(AERORA_UI_TEST_NAMES
     AeroraFlyViewOverlayUITest
+    AeroraSurfaceCoverageUITest
     AeroraMissionProgressUITest
     AeroraSceneHarnessProbeTest
     AeroraScreenMetricsTest

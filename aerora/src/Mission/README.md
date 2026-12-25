@@ -1072,3 +1072,9 @@ Neither carries a limit either, for the same reason and with one addition that i
 record: the clearance *value* is an operating limit and is not set here. Clearance is per
 obstruction rather than per item because a cable tray and a window ledge do not warrant the same
 standoff, which is also why obstructions are a list and not a flag.
+
+An obstruction **refuses** the plan and does not reroute it. Its keep-out volume is its outline grown by
+the clearance, from launch altitude up to the height plus the clearance. If any flown segment enters
+it, or if its outline, height or clearance is unset, `readyForSaveState()` is `NotReadyForSaveData`,
+the editor says why, and `appendMissionItems()` emits nothing. Legs between this item and its
+neighbours belong to `MissionController` and are not checked.

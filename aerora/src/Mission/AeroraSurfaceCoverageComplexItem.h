@@ -68,7 +68,10 @@ public:
     ~AeroraSurfaceCoverageComplexItem() override;
 
     Q_PROPERTY(QGCMapPolygon* surfacePolygon READ surfacePolygon CONSTANT)
+    Q_PROPERTY(QGCMapPolygon* flightPolygon READ flightPolygon CONSTANT)
     Q_PROPERTY(QmlObjectListModel* obstructions READ obstructions CONSTANT)
+    Q_PROPERTY(QString obstructionProblem READ obstructionProblem NOTIFY obstructionProblemChanged)
+    Q_PROPERTY(int editedObstruction READ editedObstruction WRITE setEditedObstruction NOTIFY editedObstructionChanged)
 
     Q_PROPERTY(Fact* workingDistance READ workingDistance CONSTANT)
     Q_PROPERTY(Fact* passInterval READ passInterval CONSTANT)
@@ -83,12 +86,32 @@ public:
     /// The worked surface: a ground footprint extruded vertically by surfaceHeight.
     QGCMapPolygon* surfacePolygon() { return &_surfacePolygon; }
 
+    /// The standoff path the aircraft flies. Read-only for display: it is derived from surfacePolygon.
+    QGCMapPolygon* flightPolygon() { return &_flightPolygon; }
+
     /// Zero or more exclusions, each carrying its own height and clearance.
     ///
     /// A list rather than a flag because the product range needs several per surface, and because
     /// clearance is per obstruction: a cable tray and a window ledge do not warrant the same
     /// standoff.
     QmlObjectListModel* obstructions() { return &_obstructions; }
+
+    /// Why the obstructions make this item unflyable, or an empty string when they do not.
+    ///
+    /// Non-empty when an obstruction is missing its outline, height or clearance, or when any flown
+    /// segment enters an obstruction's keep-out volume: its outline grown by its clearance, from launch
+    /// altitude up to its height plus its clearance. The path is refused and not rerouted. Legs to and
+    /// from neighbouring mission items are outside this item and are not checked.
+    [[nodiscard]] QString obstructionProblem() const;
+
+    /// Index of the obstruction whose outline is being edited on the map, or -1 for the surface itself.
+    [[nodiscard]] int editedObstruction() const { return _editedObstruction; }
+
+    void setEditedObstruction(int index);
+
+    /// Adds an empty obstruction and selects it for map editing. It blocks the plan until specified.
+    Q_INVOKABLE void addObstruction();
+    Q_INVOKABLE void removeObstruction(int index);
 
     Fact* workingDistance() { return &_workingDistanceFact; }
 
@@ -118,6 +141,8 @@ public:
     double greatestDistanceTo(const QGeoCoordinate& other) const override;
 
     // Overrides from VisualMissionItem
+    ReadyForSaveState readyForSaveState() const override;
+
     bool dirty() const override { return _dirty; }
 
     bool isSimpleItem() const override { return false; }
@@ -219,6 +244,8 @@ public:
 
 signals:
     void layerCountChanged();
+    void obstructionProblemChanged();
+    void editedObstructionChanged();
 
 private slots:
     void _setDirty();
@@ -229,11 +256,19 @@ private slots:
 
     void _updateLastSequenceNumber();
 
+    void _obstructionInputsChanged();
+
 private:
     /// Altitude of the topmost pass, or `startAltitude` when no pass is configured.
     [[nodiscard]] double _topPassAltitude() const;
 
+    /// Takes ownership of \a obstruction and follows its edits.
+    void _appendObstruction(AeroraSurfaceObstruction* obstruction);
+
     void _clearObstructions();
+
+    /// Whether any flown segment enters \a obstruction's keep-out volume.
+    [[nodiscard]] bool _pathEntersObstruction(AeroraSurfaceObstruction* obstruction) const;
 
     QMap<QString, FactMetaData*> _metaDataMap;
 
@@ -248,6 +283,7 @@ private:
     QGCMapPolygon _flightPolygon;
 
     QmlObjectListModel _obstructions;
+    int _editedObstruction = -1;
 
     SettingsFact _workingDistanceFact;
     SettingsFact _passIntervalFact;
