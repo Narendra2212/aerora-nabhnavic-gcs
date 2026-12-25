@@ -9,7 +9,9 @@
 #include <QtTest/QSignalSpy>
 #include <QtTest/QTest>
 
+#include "AeroraMissionExtension.h"
 #include "AeroraSurfaceCoverageComplexItem.h"
+#include "AeroraSurfaceCoverageExtension.h"
 #include "AeroraSurfaceObstruction.h"
 #include "CoordFixtures.h"
 #include "MissionController.h"
@@ -40,6 +42,17 @@ QGeoCoordinate at(double east, double north)
 void AeroraSurfaceCoverageComplexItemTest::init()
 {
     OfflineMissionTest::init();
+
+    // AeroraCorePlugin registers this when the application starts, which a unit test never does.
+    static AeroraSurfaceCoverageExtension extension;
+    AeroraMissionExtensionRegistry::instance()->clear();
+    QVERIFY(AeroraMissionExtensionRegistry::instance()->registerExtension(&extension));
+}
+
+void AeroraSurfaceCoverageComplexItemTest::cleanup()
+{
+    AeroraMissionExtensionRegistry::instance()->clear();
+    OfflineMissionTest::cleanup();
 }
 
 AeroraSurfaceCoverageComplexItem* AeroraSurfaceCoverageComplexItemTest::_makeItem()

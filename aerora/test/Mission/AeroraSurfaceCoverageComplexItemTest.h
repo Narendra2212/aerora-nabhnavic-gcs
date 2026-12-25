@@ -14,6 +14,7 @@ class AeroraSurfaceCoverageComplexItemTest : public OfflineMissionTest
 
 protected slots:
     void init() override;
+    void cleanup() override;
 
 private slots:
     void _pathIsRefusedUnlessItKeepsTheWorkingDistance_data();
