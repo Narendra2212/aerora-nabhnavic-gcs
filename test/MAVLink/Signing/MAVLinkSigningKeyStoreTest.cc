@@ -1,9 +1,11 @@
 #include "MAVLinkSigningKeyStoreTest.h"
 
+#include <memory>
+
 #include <QtCore/QHash>
+#include <QtCore/QRegularExpression>
 #include <QtCore/QSettings>
 #include <QtTest/QTest>
-#include <memory>
 
 #include "MAVLinkSigning.h"
 #include "MAVLinkSigningKeyStore.h"
@@ -20,7 +22,8 @@ class FakeKeyStore : public MAVLinkSigningKeyStore
 {
 public:
     explicit FakeKeyStore(bool failWrites = false)
-        : _failWrites(failWrites) {}
+        : _failWrites(failWrites)
+    {}
 
     MAVLinkSigningKeyStoreResult storeKey(const QString& name, const QByteArray& keyBytes) override
     {
@@ -48,6 +51,7 @@ public:
     }
 
     [[nodiscard]] bool protectsAtRest() const override { return !_failWrites; }
+
     [[nodiscard]] QString backendName() const override { return QStringLiteral("Fake"); }
 
     QHash<QString, QByteArray> keys;
@@ -66,7 +70,7 @@ QStringList readManifest()
     return manifest;
 }
 
-} // namespace
+}  // namespace
 
 void MAVLinkSigningKeyStoreTest::cleanup()
 {
@@ -96,8 +100,7 @@ void MAVLinkSigningKeyStoreTest::_testDefaultBackendReportsNotFound()
     MAVLinkSigningKeyStoreQSettings store;
 
     QByteArray readBack;
-    QCOMPARE(store.loadKey(QStringLiteral("no-such-key-exists"), readBack),
-             MAVLinkSigningKeyStoreResult::NotFound);
+    QCOMPARE(store.loadKey(QStringLiteral("no-such-key-exists"), readBack), MAVLinkSigningKeyStoreResult::NotFound);
     QVERIFY(readBack.isEmpty());
 }
 
@@ -135,12 +138,9 @@ void MAVLinkSigningKeyStoreTest::_testDefaultBackendDoesNotClaimProtection()
 void MAVLinkSigningKeyStoreTest::_testResultToStringIsNeverUnknown()
 {
     const MAVLinkSigningKeyStoreResult all[] = {
-        MAVLinkSigningKeyStoreResult::Success,
-        MAVLinkSigningKeyStoreResult::NotFound,
-        MAVLinkSigningKeyStoreResult::Unavailable,
-        MAVLinkSigningKeyStoreResult::ProtectionUnavailable,
-        MAVLinkSigningKeyStoreResult::PermissionDenied,
-        MAVLinkSigningKeyStoreResult::CorruptData,
+        MAVLinkSigningKeyStoreResult::Success,          MAVLinkSigningKeyStoreResult::NotFound,
+        MAVLinkSigningKeyStoreResult::Unavailable,      MAVLinkSigningKeyStoreResult::ProtectionUnavailable,
+        MAVLinkSigningKeyStoreResult::PermissionDenied, MAVLinkSigningKeyStoreResult::CorruptData,
         MAVLinkSigningKeyStoreResult::Failure,
     };
 
@@ -231,7 +231,10 @@ void MAVLinkSigningKeyStoreTest::_testFailingBackendIsNotListedInManifest()
     MAVLinkSigningKeys* const keys = MAVLinkSigningKeys::instance();
     keys->removeAllKeys();
 
+    expectLogMessage("MAVLink.SigningKeys", QtWarningMsg,
+                     QRegularExpression(QStringLiteral("Backend failed to persist key")));
     keys->addRawKey(kTestKeyName, kTestKeyHex);
+    verifyExpectedLogMessage();
 
     // The backend refused, so nothing was persisted...
     QVERIFY(observer->keys.isEmpty());
