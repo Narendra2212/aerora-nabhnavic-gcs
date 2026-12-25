@@ -7,5 +7,5 @@ For ArduPilot safety page information see: [Safety (ArduPilot)](../setup_view/sa
 The PX4 page is shown below.
 
 ::: info
-For additional PX4 safety settings and information see: [Safety Configuration](https://docs.px4.io/en/config/safety.html).
+For additional PX4 safety settings and information see: [Safety Configuration](https://docs.px4.io/main/en/config/safety.html).
 :::

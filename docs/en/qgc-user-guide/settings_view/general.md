@@ -105,7 +105,7 @@ Settings include:
 ### Ground Station Location (NMEA GPS Device) {#nmea_gps}
 
 _QGroundControl_ will automatically use an internal GPS to display its own location on the map with a purple `Q` icon (if the GPS provides a heading, this will be also indicated by the icon).
-It may also use the GPS as a location source for _Follow Me Mode_ - currently supported on [PX4 Multicopters only](https://docs.px4.io/en/flight_modes/follow_me.html).
+It may also use the GPS as a location source for _Follow Me Mode_ - currently supported on [PX4 Multicopters only](https://docs.px4.io/main/en/flight_modes_mc/follow_me.html).
 
 You can also configure QGC to connect to an external GPS device via a serial or UDP port.
 The GPS device must support the ASCII NMEA format - this is normally the case.
@@ -138,7 +138,7 @@ This section allows you to specify the RTK GPS "Survey-in" settings, to save and
 The _Survey-In_ process is a startup procedure required by RTK GPS systems to get an accurate estimate of the base station position.
 The process takes measurements over time, leading to increasing position accuracy.
 Both of the setting conditions must met for the Survey-in process to complete.
-For more information see [RTK GPS](https://docs.px4.io/en/advanced_features/rtk-gps.html) (PX4 docs) and [GPS- How it works](http://ardupilot.org/copter/docs/common-gps-how-it-works.html#rtk-corrections) (ArduPilot docs).
+For more information see [RTK GPS](https://docs.px4.io/main/en/gps_compass/rtk_gps.html) (PX4 docs) and [GPS- How it works](http://ardupilot.org/copter/docs/common-gps-how-it-works.html#rtk-corrections) (ArduPilot docs).
 :::
 
 ::: tip

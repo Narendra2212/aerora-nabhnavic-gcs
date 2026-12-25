@@ -12,7 +12,7 @@ Full text: [LICENSE-APACHE](../LICENSE-APACHE) · <http://www.apache.org/license
 
 Strong copyleft license. Compatible with the open-source build of Qt.
 
-Full text: [LICENSE-GPL](../LICENSE-GPL) · <http://www.gnu.org/licenses/gpl-3.0.en.html>
+Full text: [LICENSE-GPL](../LICENSE-GPL) · <https://www.gnu.org/licenses/gpl-3.0.en.html>
 
 ## Contributing
 
