@@ -142,4 +142,34 @@ void AeroraDualPowerConfiguration::_connectParameterSignals()
     // Re-read when the parameter set becomes available. Before that point every reading is unknown,
     // which is the correct state rather than a gap to be filled with defaults.
     connect(parameters, &ParameterManager::parametersReadyChanged, this, &AeroraDualPowerConfiguration::refresh);
+
+    // The parameters can change after that: an operator edits one, or the aircraft reports a new value.
+    connect(parameters, &ParameterManager::factAdded, this,
+            [this](int /* componentId */, Fact* fact) { _watchParameter(fact); });
+
+    if (parameters->parametersReady()) {
+        for (const char* name : {kTetheredPowerParameter, kTetherFenceModeParameter, kTetherFenceRadiusParameter}) {
+            const QString parameterName = QString::fromLatin1(name);
+            if (parameters->parameterExists(kDefaultComponentId, parameterName)) {
+                _watchParameter(parameters->getParameter(kDefaultComponentId, parameterName));
+            }
+        }
+    }
+}
+
+void AeroraDualPowerConfiguration::_watchParameter(Fact* fact)
+{
+    if (!fact) {
+        return;
+    }
+
+    const QString name = fact->name();
+    if (name != QLatin1String(kTetheredPowerParameter) && name != QLatin1String(kTetherFenceModeParameter) &&
+        name != QLatin1String(kTetherFenceRadiusParameter)) {
+        return;
+    }
+
+    // vehicleUpdated rather than rawValueChanged: the latter also fires on a local edit the aircraft has
+    // not accepted yet, and a rejected write must not be shown as the aircraft's configuration.
+    connect(fact, &Fact::vehicleUpdated, this, &AeroraDualPowerConfiguration::refresh, Qt::UniqueConnection);
 }
