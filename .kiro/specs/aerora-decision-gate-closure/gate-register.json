@@ -2160,6 +2160,33 @@
         "reachesNoForbiddenPath": true,
         "reason": "a local view switch through MainWindow.qml showTool(); it reaches no outbound command path, no mission upload, start or resume path, and no AeroraMissionObserver::verify()",
         "requirement": "5.1"
+      },
+      {
+        "screen": "SCR-MIS-01",
+        "file": "aerora/src/UI/Controls/AeroraSurfaceCoverageEditor.qml",
+        "control": "surfaceCoverageAddObstruction",
+        "handler": "root.missionItem.addObstruction()",
+        "reachesNoForbiddenPath": true,
+        "reason": "adds an empty obstruction to the plan open in the editor; it reaches no outbound command path, no mission upload, start or resume path, and no AeroraMissionObserver::verify()",
+        "requirement": "5.1"
+      },
+      {
+        "screen": "SCR-MIS-01",
+        "file": "aerora/src/UI/Controls/AeroraSurfaceCoverageEditor.qml",
+        "control": "surfaceCoverageEditObstruction",
+        "handler": "root.missionItem.editedObstruction = obstructionDelegate._editing ? -1 : obstructionDelegate.index",
+        "reachesNoForbiddenPath": true,
+        "reason": "selects which outline the Plan map edits; it reaches no outbound command path, no mission upload, start or resume path, and no AeroraMissionObserver::verify()",
+        "requirement": "5.1"
+      },
+      {
+        "screen": "SCR-MIS-01",
+        "file": "aerora/src/UI/Controls/AeroraSurfaceCoverageEditor.qml",
+        "control": "surfaceCoverageRemoveObstruction",
+        "handler": "root.missionItem.removeObstruction(obstructionDelegate.index)",
+        "reachesNoForbiddenPath": true,
+        "reason": "removes one obstruction from the plan open in the editor; it reaches no outbound command path, no mission upload, start or resume path, and no AeroraMissionObserver::verify()",
+        "requirement": "5.1"
       }
     ],
     "forbiddenUntil": [

@@ -140,12 +140,14 @@ Rectangle {
                     Layout.fillWidth: true
 
                     QGCButton {
+                        objectName: "surfaceCoverageEditObstruction"
                         Layout.fillWidth: true
                         text: obstructionDelegate._editing ? qsTr("Done") : qsTr("Edit on map")
                         onClicked: root.missionItem.editedObstruction = obstructionDelegate._editing ? -1 : obstructionDelegate.index
                     }
 
                     QGCButton {
+                        objectName: "surfaceCoverageRemoveObstruction"
                         Layout.fillWidth: true
                         text: qsTr("Remove")
                         onClicked: root.missionItem.removeObstruction(obstructionDelegate.index)

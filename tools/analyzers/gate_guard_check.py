@@ -2179,8 +2179,8 @@ def check_actionable_control(premises: Premises) -> list[Finding]:
     the schema and is rejected here as well, the way `guard-value` rejects a disagreement carrying no
     handed-on row -- a register reaching a rule as a model has not passed the schema.
 
-    Without that second list the rule would be a cliff rather than a ratchet. The tree carries two
-    actionable controls today: the clipboard copy the exception records, and
+    Without that second list the rule would be a cliff rather than a ratchet. The tree carried two
+    actionable controls when it was written: the clipboard copy the exception records, and
     `aeroraHub_vehicleConfigButton`, whose handler is `mainWindow.showVehicleConfig()` -- a local
     view switch through `MainWindow.qml`, reaching no command path, no mission path and no
     `verify()`. A rule admitting only the exception would reject the tree on every commit, and the

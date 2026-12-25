@@ -484,7 +484,7 @@ QUIET_DOCUMENT = f"{SOURCE_TREE}/UI/Screens/AFixtureQuietPage.qml"
 # Where a rejecting case writes a document the posture records nothing for.
 ADDED_DOCUMENT = f"{SOURCE_TREE}/UI/Screens/AFixtureAddedPage.qml"
 
-# The two real documents that carry the tree's only two actionable controls, and the control each
+# The real documents that carry the tree's only actionable controls, and the control each
 # carries. Spelled here rather than discovered, because what the real-tree case is evidence of is
 # that the rule finds *these* two: a rule that silently stopped matching `QGCButton` would pass a
 # discovered-set assertion and fail this one.
@@ -493,6 +493,18 @@ REAL_EXCEPTION_CONTROL = "aeroraErrorReport_copyButton"
 REAL_SITE_DOCUMENT = f"{SOURCE_TREE}/UI/Screens/AeroraOperationsHub.qml"
 REAL_SITE_CONTROL = "aeroraHub_vehicleConfigButton"
 REAL_SITE_HANDLER = "mainWindow.showVehicleConfig()"
+REAL_EDITOR_DOCUMENT = f"{SOURCE_TREE}/UI/Controls/AeroraSurfaceCoverageEditor.qml"
+REAL_EDITOR_SCREEN = "SCR-MIS-01"
+REAL_EDITOR_HANDLERS = {
+    "surfaceCoverageAddObstruction": "root.missionItem.addObstruction()",
+    "surfaceCoverageEditObstruction": (
+        "root.missionItem.editedObstruction = "
+        "obstructionDelegate._editing ? -1 : obstructionDelegate.index"
+    ),
+    "surfaceCoverageRemoveObstruction": (
+        "root.missionItem.removeObstruction(obstructionDelegate.index)"
+    ),
+}
 
 
 def _override_entries(*entries: tuple[str, str]) -> str:
@@ -701,7 +713,7 @@ def _qml_sources(root: Path) -> Path:
     Three documents, because the rule compares two sets and each side needs a member: the
     exception's document carrying exactly the control the posture excepts, the recorded site's
     document carrying exactly the control and handler the posture records, and a third carrying no
-    actionable control at all -- which is every real document but two, and the state a rule matching
+    actionable control at all -- which is every real document but three, and the state a rule matching
     too broad a name shape would reject.
     """
     _write(root / EXCEPTION_DOCUMENT, _document(*_control(CONTROL_TYPE, EXCEPTION_CONTROL, COPY)))
@@ -2960,7 +2972,7 @@ def test_actionable_control_rejects_a_qml_tree_it_could_not_walk(tmp_path: Path)
     assert "indistinguishable from a run that found nothing" in finding.message
 
 
-def test_actionable_control_reads_the_real_qml_tree_and_finds_exactly_two_controls() -> None:
+def test_actionable_control_reads_the_real_qml_tree_and_finds_only_the_recorded_controls() -> None:
     """The one case for this rule whose evidence is the repository rather than a fixture.
 
     It is also the case that records the finding this rule was written around. The design states
@@ -2969,10 +2981,13 @@ def test_actionable_control_reads_the_real_qml_tree_and_finds_exactly_two_contro
     whose handler is a local view switch through `MainWindow.qml` and reaches no outbound command
     path, no mission path and no `AeroraMissionObserver::verify()`.
 
-    So the posture that makes the real tree pass records one exception and one site, and a rule
-    admitting only the exception would reject the repository on every commit. Both documents are
-    asserted to carry their control and the tree is asserted to carry no third, which is what fails
-    the day a third arrives.
+    The Surface Coverage editor carries three more, which edit the obstruction list of the plan open
+    on the station and reach none of those paths either.
+
+    So the posture that makes the real tree pass records one exception and four sites, and a rule
+    admitting only the exception would reject the repository on every commit. Every document is
+    asserted to carry its controls and the tree is asserted to carry no other, which is what fails
+    the day another arrives.
     """
     register = _posture(
         _register(),
@@ -2981,6 +2996,15 @@ def test_actionable_control_reads_the_real_qml_tree_and_finds_exactly_two_contro
             file=REAL_SITE_DOCUMENT,
             control=REAL_SITE_CONTROL,
             handler=REAL_SITE_HANDLER,
+        ),
+        *(
+            _site(
+                screen=REAL_EDITOR_SCREEN,
+                file=REAL_EDITOR_DOCUMENT,
+                control=control,
+                handler=handler,
+            )
+            for control, handler in REAL_EDITOR_HANDLERS.items()
         ),
     )
     register = replace(
@@ -2997,12 +3021,15 @@ def test_actionable_control_reads_the_real_qml_tree_and_finds_exactly_two_contro
             ],
         ),
     )
-    read = (REAL_EXCEPTION_DOCUMENT, REAL_SITE_DOCUMENT)
+    read = (REAL_EXCEPTION_DOCUMENT, REAL_SITE_DOCUMENT, REAL_EDITOR_DOCUMENT)
     before = {path: (REPO_ROOT / path).read_text(encoding="utf-8") for path in read}
 
     assert f'objectName: "{REAL_EXCEPTION_CONTROL}"' in before[REAL_EXCEPTION_DOCUMENT]
     assert f'objectName: "{REAL_SITE_CONTROL}"' in before[REAL_SITE_DOCUMENT]
     assert REAL_SITE_HANDLER in before[REAL_SITE_DOCUMENT]
+    for control, handler in REAL_EDITOR_HANDLERS.items():
+        assert f'objectName: "{control}"' in before[REAL_EDITOR_DOCUMENT]
+        assert handler in before[REAL_EDITOR_DOCUMENT]
     assert check_actionable_control(_premises(register)) == []
     assert {path: (REPO_ROOT / path).read_text(encoding="utf-8") for path in read} == before
 
