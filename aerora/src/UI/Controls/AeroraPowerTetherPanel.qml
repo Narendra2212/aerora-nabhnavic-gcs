@@ -21,7 +21,8 @@ import QGroundControl.Controls
 /// never reaches the flight controller, which has no sensing on it (design §4.1), and the
 /// controller's outbound set carries no tether message or field at all (design §3). So
 /// `AeroraUi.power`'s tether attachment and supply items are never-observed and nothing here reads
-/// them.
+/// them. The exception is the tether mode number, which the accepted `DG-TLM` record lets the
+/// aircraft report; its row appears only once a value has arrived.
 ///
 /// What the aircraft can be asked is how it is **configured**, through `AeroraUi.dualPower`. That
 /// is a weaker statement than a live reading and it is the true one, so every row below is labelled
@@ -74,7 +75,14 @@ QGCGroupBox {
     /// creation failure.
     property var dualPower: null
 
+    /// Supplies the one tether value the aircraft reports, `aeroraPower.tetherMode`.
+    property var vehicle: null
+
     title: qsTr("Power configuration")
+
+    readonly property var _tetherMode: root.vehicle && (root.vehicle.factGroupNames.indexOf("aeroraPower") !== -1)
+                                       ? root.vehicle.getFactGroup("aeroraPower").stateValue("tetherMode")
+                                       : null
 
     /// True only when the aircraft is known to be on tether power. Never derived from the fence
     /// mode, which is a different parameter with a different meaning.
@@ -150,6 +158,16 @@ QGCGroupBox {
                 // PLACEHOLDER, so presenting the number alone would promote it to a settled limit.
                 return qsTr("%1 m (unconfirmed)").arg(root.dualPower.tetherFenceRadiusMetres.toFixed(0))
             }
+        }
+
+        // ------------------------------------------------------------------ Reported mode
+
+        AeroraOverlayValueRow {
+            Layout.fillWidth: true
+            visible: !!root._tetherMode && root._tetherMode.observed
+            label: qsTr("Reported tether mode")
+            // The number only: the DG-TLM record leaves the meaning of each mode unsettled.
+            valueText: root._tetherMode ? root._tetherMode.fact.valueString : ""
         }
 
         // ------------------------------------------------------------------ The interlock

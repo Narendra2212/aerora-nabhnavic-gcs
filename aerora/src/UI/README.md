@@ -31,6 +31,7 @@ Full design records, evidence and handoffs:
 | `Indicators/AeroraEnforcementIndicator.qml` | `SCR-SHL-03`. The toolbar strip that says command authorization is not enforced |
 | `Screens/AeroraOperationsHub.qml` | `SCR-SHL-01`. The overlay's honest self-report: services attached, enforcement state, audit posture |
 | `Screens/AeroraMissionProgressPage.qml` | `SCR-LIV-06`. An `AnalyzePage`: what the vehicle is flying, what the ground station holds, and whether the two agree |
+| `Screens/AeroraProductsPage.qml` | `SCR-FLT-03`. The products the station knows, with a form to add one |
 | `Screens/AeroraIdentityPage.qml` | `SCR-VEH-02`. A `SetupPage`: the vehicle's protocol identity, its absent fleet identity, and why one is not the other |
 | `Screens/AeroraServiceDiagnosticsPage.qml` | `SCR-VEH-06`. A `SetupPage`: which Aerora services attached to this vehicle, and why a classification is not an identification |
 | `Ui.cmake` | Source manifest, and the integration instructions for `aerora/CMakeLists.txt` |
@@ -46,12 +47,10 @@ must `import Aerora.Controls` to reach the controls above.
 
 ## What is deliberately not here
 
-No telemetry panel, no product surface, no guided action, no tool-strip entry. Every Aerora fact
-group is `CONTRACT-ONLY` for want of a dialect, so there is no Aerora value to populate a panel
-with — building one would be shape with nothing behind it.
+No product surface, no guided action, no tool-strip entry.
 
-The three screens that do exist are not that panel and are not an exception to it. Each renders
-state the overlay computes in C++ — services attached, enforcement posture, observed mission
+`AeroraPayloadPanel` shows the paint and spray values of the `aeroraPayload` fact group on the Fly View,
+and `AeroraPowerTetherPanel` adds the reported tether mode. The screens show something else: state the overlay computes in C++ — services attached, enforcement posture, observed mission
 progress, vehicle composition — and none reads a fact group.
 
 The one indicator that does exist is the exception that proves the rule: it renders a C++ singleton

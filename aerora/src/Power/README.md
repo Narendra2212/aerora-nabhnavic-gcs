@@ -149,19 +149,16 @@ This module creates no state classes. It consumes `M-Telemetry`'s
 what makes "a stale report does not become the effective value" structural rather than a review
 rule.
 
-**Freshness thresholds: none.** The power freshness class is `aeroraPower` and no threshold is
-registered for it anywhere in this build (Q-036, and no power message rate is evidenced). A unit
-test asserts that at runtime. Every observed item therefore reports
+**Freshness threshold: ten times the `systemUpdateInterval` setting.** The power freshness class is
+`aeroraPower`. The model registers no threshold itself, which a unit test asserts; the composition root
+does, once the setting is above its default of 0. Until then every observed item reports
 `freshnessEvaluated() == false`, and a consumer must surface the age rather than imply a currency
 verdict.
 
-### Why there is no fact group
+### The fact group
 
-`AeroraPowerFactGroup` is `CONTRACT-ONLY` for the same two source-verified reasons as the payload
-group: no dialect exists to parse, and `Fact::setRawValue` is a no-op that warns when `_metaData` is
-null (`src/FactSystem/Fact.cc:135-161`), so a Fact without a metadata resource cannot hold a value.
-The metadata would have to carry fact names, units and enumeration members that are `UNKNOWN`
-(Q-024).
+The `aeroraPower` group lives in `M-Telemetry` and carries `tetherMode`, the one power value the accepted
+`DG-TLM` record declares. The meaning of each mode number is unsettled, so it is shown as a number.
 
 ## Arbitration and transition status
 

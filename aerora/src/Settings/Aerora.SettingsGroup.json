@@ -23,6 +23,17 @@
             "default": 2048,
             "label": "Max event log size",
             "keywords": "retention,events,disk size,prune,storage"
+        },
+        {
+            "name": "systemUpdateInterval",
+            "shortDesc": "How often the aircraft sends its paint, spray and tether values. A value is shown as old when ten intervals pass without a new one. 0 means not set: values are then never marked as old.",
+            "type": "Uint32",
+            "units": "ms",
+            "min": 0,
+            "max": 60000,
+            "default": 0,
+            "label": "Aircraft report interval",
+            "keywords": "freshness,stale,interval,telemetry,paint,spray,tether"
         }
     ]
 }

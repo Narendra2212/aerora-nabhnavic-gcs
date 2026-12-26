@@ -14,6 +14,7 @@
 #include "AeroraMissionObserver.h"
 #include "AeroraPayloadModel.h"
 #include "AeroraPowerModel.h"
+#include "AeroraProductCatalog.h"
 #include "AeroraProvenance.h"
 #include "AeroraReportedValue.h"
 #include "AeroraSecurityStatus.h"
@@ -75,6 +76,8 @@ const QList<const QMetaObject *> &auditedTypes()
         // with SCR-LIV-04. It reads three flight-controller parameters and writes none, so it has
         // no writable property and no invokable, which is what the audit below asserts.
         &AeroraDualPowerConfiguration::staticMetaObject,
+        // An independent singleton, so only this entry audits it. SCR-FLT-03.
+        &AeroraProductCatalog::staticMetaObject,
     };
     return types;
 }
@@ -255,6 +258,10 @@ QStringList reviewedMethodsFor(const QString &typeName)
         // declares no data member, and there is no setting on it to change - a provenance type
         // with a writable property would let the interface claim a different build.
         {QStringLiteral("AeroraProvenance"), {}},
+        // add() and remove() change the station's own product list in its settings and reach no aircraft. The
+        // other two are reads.
+        {QStringLiteral("AeroraProductCatalog"),
+         {QStringLiteral("add"), QStringLiteral("remove"), QStringLiteral("airframeName"), QStringLiteral("matching")}},
     };
 
     return reviewed.value(typeName);

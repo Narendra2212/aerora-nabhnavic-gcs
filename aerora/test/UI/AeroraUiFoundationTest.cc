@@ -70,6 +70,7 @@ constexpr const char* kServiceDiagnosticsPageFile = "AeroraServiceDiagnosticsPag
 constexpr const char* kSecurityPosturePageFile = "AeroraSecurityPosturePage.qml";
 constexpr const char* kErrorReportPageFile = "AeroraErrorReportPage.qml";
 constexpr const char* kProvenancePageFile = "AeroraProvenancePage.qml";
+constexpr const char* kProductsPageFile = "AeroraProductsPage.qml";
 
 /// SCR-HLP-02's page. An AnalyzePage rather than a SetupPage, but the compile check is the same
 /// question - whether the document's types and property names resolve - so it shares the slot.
@@ -426,9 +427,9 @@ void AeroraUiFoundationTest::_upstreamBindingsTheNewScreensDependOnResolve()
 
     // SCR-VEH-04 reads the SYS_STATUS sensor model off the vehicle.
     const QMetaObject* const vehicleMeta = &Vehicle::staticMetaObject;
-    for (const char* const property :
-         {"sysStatusSensorInfo", "allSensorsHealthy", "firmwareMajorVersion", "firmwareMinorVersion",
-          "firmwarePatchVersion", "firmwareVersionTypeString", "gitHash", "vehicleLinkManager", "mavlinkLossPercent"}) {
+    for (const char* const property : {"sysStatusSensorInfo", "allSensorsHealthy", "firmwareMajorVersion",
+                                       "firmwareMinorVersion", "firmwarePatchVersion", "firmwareVersionTypeString",
+                                       "gitHash", "vehicleLinkManager", "mavlinkLossPercent", "radioStatus"}) {
         QVERIFY2(vehicleMeta->indexOfProperty(property) != -1,
                  qPrintable(QStringLiteral("an Aerora screen reads Vehicle.%1").arg(QString::fromUtf8(property))));
     }
@@ -961,6 +962,7 @@ void AeroraUiFoundationTest::_aeroraPageDocumentsCompile_data()
     QTest::newRow("security posture") << QByteArray(kSecurityPosturePageFile);
     QTest::newRow("error report") << QByteArray(kErrorReportPageFile);
     QTest::newRow("provenance") << QByteArray(kProvenancePageFile);
+    QTest::newRow("products") << QByteArray(kProductsPageFile);
 }
 
 void AeroraUiFoundationTest::_aeroraPageDocumentsCompile()

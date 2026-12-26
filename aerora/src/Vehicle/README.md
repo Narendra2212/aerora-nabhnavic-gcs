@@ -144,6 +144,8 @@ fails when the translation unit is dropped instead of forcing it to link.
 | `AeroraVehicleServices.{h,cc}` | The per-vehicle hub, parented to the `Vehicle` |
 | `AeroraVehicleIdentity.{h,cc}` | MAVLink identity and Aerora fleet identity, kept apart |
 | `AeroraVehicleCapabilities.{h,cc}` | Five capability categories with a three-state evidence model |
+| `AeroraAirborneMonitor.{h,cc}` | Works out whether an aircraft is airborne when it does not report it |
+| `AeroraProductCatalog.{h,cc}` | The products the station knows: a name, an airframe and tether use, kept in the settings |
 | `AeroraProductProfile.{h,cc}` | Product-family interface and registry. No profile implemented |
 | `AeroraVehicleLog.{h,cc}` | `Aerora.Vehicle` logging category |
 | `Vehicle.cmake` | Variable-only source manifest. Defines no target and no `PARENT_SCOPE` |
@@ -742,6 +744,16 @@ own services. The vehicle layer knows only the interface, so a new product famil
 rather than a change to shared code. There is deliberately **no enumeration of families** anywhere
 in this subtree — adding one would reintroduce the conditional the design exists to avoid.
 
+### Adding a product
+
+An operator adds a product on Analyze › Aerora Products by giving it a name, an airframe and whether it can
+fly on the tether. `AeroraProductCatalog` keeps it in the application settings. The station ships with a
+hexacopter and an octocopter. The page compares the connected aircraft's reported type with that list.
+
+A catalogue entry is a record, not behaviour: it is never transmitted, grants no capability and selects no
+`AeroraProductProfile`. Fixed wing and VTOL can be added, and the page says that the station cannot send them
+flight commands yet.
+
 Resolution refuses ambiguity: two matching profiles resolve to nothing and log a warning, rather
 than letting registration order pick a winner. Registration order is link order, and a defect that
 depends on link order is a defect that reproduces on one machine out of five.
@@ -754,8 +766,8 @@ unordered and unreviewable.
 
 | Boundary | What this layer does |
 | --- | --- |
-| **Flight authority** | Nothing. It issues no command, requests no mode change, and arms nothing. The flight controller keeps local authority |
-| **Failsafe** | Nothing. No RTL, LAND, HOLD, DISARM or termination is initiated or inferred. Reported failsafe state may be observed, displayed and logged by other workstreams |
+| **Flight authority** | Sends the operator's own [flight commands](#flight-commands) and nothing else. It requests no mode change and arms nothing. The flight controller decides whether to obey |
+| **Failsafe** | Nothing. No RTL, LAND, HOLD, DISARM or termination is sent without the operator asking for it, and none is inferred. Reported failsafe state may be observed, displayed and logged by other workstreams |
 | **Companion / GPU** | Nothing. The companion computer proposes and the flight controller decides. No proposal format, autonomy state enum, acceptance threshold or GPU message id is defined here |
 | **Authority modes** | Display only. A heartbeat `custom_mode` of 100, 101 or 102 is shown as Manual, Autonomous or Hybrid, and any other number is shown as unrecognised. No authority is inferred from it and no mode change is sent. Authority state may be exposed through a service; the decision is not this layer's |
 | **Command authorization** | Nothing. Owned by the security workstream through `QGCCorePlugin::authorizeMavCommand()` |
@@ -763,6 +775,40 @@ unordered and unreviewable.
 | **Telemetry state engine** | Nothing beyond an attachment point |
 | **Payload, power, mission** | Nothing beyond an attachment point |
 | **Cloud** | Nothing. Cloud is never on the command path |
+
+## Flight commands
+
+What the station sends, and what the flight controller must do with it. None of this is confirmed on
+hardware: the firmware's documented message set names `COMMAND_LONG` and `COMMAND_ACK` but not which
+commands it accepts. A command it does not support is refused and the operator is told.
+
+| Operator action | Command | Parameters the firmware must honour |
+| --- | --- | --- |
+| Take off | `MAV_CMD_NAV_TAKEOFF` | 7: altitude in metres **above home**. Position and heading are NaN, meaning keep the current ones |
+| Land | `MAV_CMD_NAV_LAND` | Position and heading are NaN: land here |
+| Return | `MAV_CMD_NAV_RETURN_TO_LAUNCH` | None |
+| Pause | `MAV_CMD_DO_PAUSE_CONTINUE` | 1: 0, hold the current position |
+| Continue mission, in flight | `MAV_CMD_DO_PAUSE_CONTINUE` | 1: 1, carry on from the current item |
+| Start mission, on the ground | `MAV_CMD_MISSION_START` | 1 and 2: 0, run the whole mission |
+| Change altitude | `MAV_CMD_DO_CHANGE_ALTITUDE` | 1: altitude in metres, 2: `MAV_FRAME_GLOBAL_RELATIVE_ALT` |
+| Go to location | `MAV_CMD_DO_REPOSITION` in `COMMAND_INT` | Position, and the current altitude above home in `MAV_FRAME_GLOBAL_RELATIVE_ALT` |
+
+- **The altitude in `MAV_CMD_NAV_TAKEOFF` carries no reference on the wire.** PX4 reads it as above sea
+  level. Aerora firmware must read it as above home; otherwise the aircraft climbs to the wrong height.
+- **Taking off and starting a mission need an armed aircraft.** Neither arms it.
+- **Pause holds first.** A different altitude chosen with it is sent only after the hold is accepted.
+- **Go to location needs `MAV_PROTOCOL_CAPABILITY_COMMAND_INT`.** The other form rounds a position to about
+  a metre, which is as large as the smallest permitted distance from a surface.
+- **No command is retried**, so one the operator has given up on cannot take effect later.
+- **Multirotors only.** Fixed-wing and VTOL aircraft are offered none of these.
+- **Not offered:** changing between Manual, Autonomous and Hybrid, orbit, region of interest, change
+  heading and change speed.
+
+Whether the aircraft is airborne decides which actions the operator sees. QGroundControl takes it from
+`EXTENDED_SYS_STATE`, which the firmware's documented message set does not include, so
+`AeroraAirborneMonitor` works it out until that message arrives: armed and more than 1 m from home altitude
+is airborne, until disarmed. After landing the operator therefore sees Emergency Stop rather than Disarm
+until the aircraft disarms itself. Sending `EXTENDED_SYS_STATE` removes that limit.
 
 ## Overlay-root contract
 
@@ -946,8 +992,8 @@ that this implementation deliberately omits. Each omission is a reduction in cod
 | Planned | Implemented | Reason |
 | --- | --- | --- |
 | Override the flight-mode accessors to return empty | Not overridden | Deriving from `FirmwarePlugin` already returns empty. An override restating the base default is dead code. `_firmwarePluginKeepsBaseClassSafeDefaults` asserts the property instead, so it is checked rather than intended |
-| Override `adjustIncomingMavlinkMessage` to never veto | Not overridden | Same reason; the base returns true. Asserted by the same test |
-| Override `isCapable` | Not overridden | Same reason; the base returns false for every capability. Asserted by the same test |
+| Override `adjustIncomingMavlinkMessage` to never veto | Overridden, never vetoes | It feeds `AeroraAirborneMonitor` and always returns true |
+| Override `isCapable` | Overridden for multirotors | Guided actions, pause and takeoff only. See [Flight commands](#flight-commands) |
 | Narrow `supportedVehicleClasses()` to multirotor | Not overridden | The GCS must serve four product families whose airframe classes are not evidenced. Narrowing would encode a guess about future hardware into the seam that decides whether a vehicle is usable at all |
 | `AeroraAutoPilotPlugin` returning Aerora setup pages | Not implemented | `GenericAutoPilotPlugin`, the inherited default, already returns an empty component list, which is what an Aerora plugin with no evidenced setup page would return. Setup views are the UI workstream's surface |
 
@@ -962,7 +1008,8 @@ Only genuine blockers. Nothing here is answerable from this repository.
 | **Telemetry service name** | `AeroraTelemetrySet` publishes no `kServiceName`; the composition root supplies `"telemetry"` | Nothing. One constant, to be adopted on the type by M-Telemetry |
 | ~~Overlay aggregation~~ | **Closed.** `aerora/CMakeLists.txt` includes every module manifest, this one among them, and registers this module's four tests | — |
 | **Q-018** | The `MAV_AUTOPILOT` value Aerora firmware reports | Nothing structural. `AeroraFirmwareClaim::kFirmwareClass` is one line |
-| **Q-007** | Which number means hold, return, land and the other named actions. The three operating modes were settled on 2026-12-26: `custom_mode` 100 manual, 101 autonomous, 102 hybrid. They come from the firmware model and are not yet confirmed on hardware | Every named flight-mode accessor. Empty is the safe state meanwhile |
+| **Q-007** | Which number means hold, return, land and the other named actions. The three operating modes were settled on 2026-12-26: `custom_mode` 100 manual, 101 autonomous, 102 hybrid. They come from the firmware model and are not yet confirmed on hardware | Every named flight-mode accessor. Until then the station cannot show that the aircraft is holding, returning or landing |
+| Flight commands accepted by the firmware | Which of the [flight commands](#flight-commands) it accepts, and whether it reads the takeoff altitude as above home | Flying from the station. Settle on the bench, propellers off |
 | Aerora fleet identity format | Serial, UUID, registration number — none evidenced | Nothing structural. The token is opaque |
 | Aerora capability identifiers | No capability key is evidenced | Nothing structural. Keys are opaque strings |
 | **Q4-004** | Whether to disable the upstream factories | Nothing in this module. Evidence that narrows it is above: there is no selection race, so this is a product and UI decision with a known test-suite cost |

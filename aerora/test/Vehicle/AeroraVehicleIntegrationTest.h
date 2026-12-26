@@ -29,6 +29,8 @@ private slots:
     void _classificationIsNeverInferredFromCapabilities();
     void _firmwarePluginKeepsBaseClassSafeDefaults();
     void _firmwarePluginNamesTheThreeOperatingModes();
+    void _airborneIsWorkedOutFromAltitudeUntilDisarmed();
+    void _airborneFollowsAReportedLandedState();
     void _factoryRegistersItselfAndClaimsOneFirmwareClass();
     void _productProfileResolutionRefusesAmbiguity();
     void _serviceAttachmentIsTheSingleMechanism();

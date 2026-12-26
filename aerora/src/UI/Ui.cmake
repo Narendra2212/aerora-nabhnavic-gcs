@@ -156,6 +156,7 @@ set(AERORA_UI_QML_MODULE_URI "Aerora.Controls")
 set(AERORA_UI_QML_FILES
     ${AERORA_UI_DIR}/Controls/AeroraAgeLabel.qml
     ${AERORA_UI_DIR}/Controls/AeroraLinkStatePanel.qml
+    ${AERORA_UI_DIR}/Controls/AeroraPayloadPanel.qml
     ${AERORA_UI_DIR}/Controls/AeroraPowerTetherPanel.qml
     ${AERORA_UI_DIR}/Controls/AeroraMissionProgressPanel.qml
     ${AERORA_UI_DIR}/Controls/AeroraOverlayValueRow.qml
@@ -173,6 +174,7 @@ set(AERORA_UI_QML_FILES
     ${AERORA_UI_DIR}/Screens/AeroraIdentityPage.qml
     ${AERORA_UI_DIR}/Screens/AeroraMissionProgressPage.qml
     ${AERORA_UI_DIR}/Screens/AeroraOperationsHub.qml
+    ${AERORA_UI_DIR}/Screens/AeroraProductsPage.qml
     ${AERORA_UI_DIR}/Screens/AeroraProvenancePage.qml
     ${AERORA_UI_DIR}/Screens/AeroraSecurityPosturePage.qml
     ${AERORA_UI_DIR}/Screens/AeroraServiceDiagnosticsPage.qml

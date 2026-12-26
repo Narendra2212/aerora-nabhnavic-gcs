@@ -11,6 +11,7 @@
 #include <QtTest/QTest>
 
 #include "AeroraActionableControls.h"
+#include "MAVLinkLib.h"
 #include "MockLink.h"
 #include "Vehicle.h"
 
@@ -264,6 +265,79 @@ void AeroraFlyViewOverlayUITest::_linkStatePanelReportsOneRowPerLink()
             // operator needs.
             QVERIFY2(!panel->property("_primaryLinkName").toString().isEmpty(),
                      "a connected vehicle must have a primary link for the panel to mark");
+        });
+}
+
+void AeroraFlyViewOverlayUITest::_linkStatePanelShowsRadioSignalOnlyOnceReported()
+{
+    runWithMockLink(
+        [] { return MockLink::startGenericMockLink(MockConfiguration::OptionNoRadioStatus); },
+        [this](QPointer<MockLink> mockLink, Vehicle* vehicle) {
+            QVERIFY(vehicle);
+
+            QQuickItem* const overlay = _overlay();
+            QVERIFY(overlay);
+            QQuickItem* const row = findItem(overlay, QStringLiteral("aeroraLinkState_radioSignal"));
+            QVERIFY(row);
+
+            // Zero dBm would read as a perfect signal, so a radio that has said nothing must not show a number.
+            QVERIFY(row->property("unknown").toBool());
+
+            mavlink_message_t message{};
+            (void) mavlink_msg_radio_status_pack_chan(static_cast<uint8_t>(mockLink->vehicleId()),
+                                                      MAV_COMP_ID_TELEMETRY_RADIO, mockLink->mavlinkChannel(), &message,
+                                                      static_cast<uint8_t>(-70), static_cast<uint8_t>(-82), 100,
+                                                      static_cast<uint8_t>(-110), static_cast<uint8_t>(-112), 0, 0);
+            mockLink->respondWithMavlinkMessage(message);
+
+            QVERIFY(UnitTest::waitForCondition([row]() { return !row->property("unknown").toBool(); },
+                                               TestTimeout::mediumMs(), QStringLiteral("the radio signal to show")));
+            const QString text = row->property("valueText").toString();
+            QVERIFY2(text.contains(QStringLiteral("-70")) && text.contains(QStringLiteral("-82")), qPrintable(text));
+        });
+}
+
+void AeroraFlyViewOverlayUITest::_payloadPanelAppearsWithTheFirstReportedValue()
+{
+    ignoreLogMessage("aerora.telemetry", QtWarningMsg,
+                     QRegularExpression(QStringLiteral("No freshness threshold configured")));
+
+    runWithMockLink(
+        [] { return MockLink::startGenericMockLink(); },
+        [this](QPointer<MockLink> mockLink, Vehicle* vehicle) {
+            QVERIFY(vehicle);
+
+            QQuickItem* const overlay = _overlay();
+            QVERIFY(overlay);
+            QQuickItem* const panels = findItem(overlay, QStringLiteral("aeroraLiveOperationsPanels"));
+            QVERIFY(panels);
+            QVERIFY2(UnitTest::waitForCondition([panels]() { return panels->isVisible(); }, TestTimeout::mediumMs(),
+                                                QStringLiteral("the overlay panels to render")),
+                     "this assertion is only meaningful once the panels exist");
+
+            QQuickItem* const panel = findItem(overlay, QStringLiteral("aeroraPayloadPanel"));
+            QVERIFY(panel);
+            QVERIFY2(!panel->isVisible(), "an aircraft that reports no payload value must not cost map area");
+
+            mavlink_message_t message{};
+            (void) mavlink_msg_named_value_int_pack_chan(static_cast<uint8_t>(mockLink->vehicleId()),
+                                                         MAV_COMP_ID_AUTOPILOT1, mockLink->mavlinkChannel(), &message,
+                                                         0, "aePldEStop", 1);
+            mockLink->respondWithMavlinkMessage(message);
+
+            QVERIFY(UnitTest::waitForCondition([panel]() { return panel->isVisible(); }, TestTimeout::mediumMs(),
+                                               QStringLiteral("the payload panel to render")));
+
+            QStringList texts;
+            for (const QQuickItem* const label : panel->findChildren<QQuickItem*>()) {
+                texts.append(label->property("valueText").toString());
+            }
+            QVERIFY2(texts.contains(QStringLiteral("Active")), qPrintable(texts.join(QStringLiteral(", "))));
+
+            const QList<QRectF> rects = _publishedOccluders(overlay);
+            QCOMPARE(rects.size(), 1);
+            const QRectF overlayBounds(0, 0, overlay->width(), overlay->height());
+            QVERIFY2(overlayBounds.contains(rects.first()), "the extra panel must still fit inside the view");
         });
 }
 

@@ -284,12 +284,12 @@ endif()
 # system on the application target, not through a QML module.
 # ----------------------------------------------------------------------------
 
-qgc_set_qt_resource_alias(${AERORA_SETTINGS_METADATA} ${AERORA_MISSION_METADATA})
+qgc_set_qt_resource_alias(${AERORA_SETTINGS_METADATA} ${AERORA_MISSION_METADATA} ${AERORA_TELEMETRY_METADATA})
 
 qt_add_resources(
     ${CMAKE_PROJECT_NAME} aerora_settings_metadata
     PREFIX "/json"
-    FILES ${AERORA_SETTINGS_METADATA} ${AERORA_MISSION_METADATA}
+    FILES ${AERORA_SETTINGS_METADATA} ${AERORA_MISSION_METADATA} ${AERORA_TELEMETRY_METADATA}
 )
 
 # ----------------------------------------------------------------------------
@@ -522,12 +522,14 @@ if(QGC_BUILD_TESTING)
     # passing.
     # ----------------------------------------------------------------------------------------
     add_qgc_test(AeroraLinkProfileTest LABELS Unit)
+    add_qgc_test(AeroraNamedValueFactGroupTest LABELS Unit)
     add_qgc_test(AeroraEventStoreTest LABELS Unit)
     add_qgc_test(AeroraTelemetryStateTest LABELS Unit)
     add_qgc_test(AeroraVehicleIntegrationTest LABELS Unit)
     add_qgc_test(AeroraVehicleSetupTest LABELS Unit)
     add_qgc_test(AeroraProfileRegistryTest LABELS Unit)
     add_qgc_test(AeroraVehicleLifecycleTest LABELS Integration Vehicle)
+    add_qgc_test(AeroraFlightCommandTest LABELS Integration Vehicle)
     add_qgc_test(AeroraVehicleStoreTest LABELS Unit)
     add_qgc_test(AeroraMissionTest LABELS Unit MissionManager)
     add_qgc_test(AeroraSurfaceCoverageComplexItemTest LABELS Unit MissionManager)

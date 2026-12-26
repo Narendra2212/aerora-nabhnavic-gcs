@@ -205,6 +205,11 @@ const QVariantList &AeroraCorePlugin::analyzePages()
             tr("Aerora Build"),
             QUrl::fromUserInput(QStringLiteral("qrc:/qml/Aerora/Controls/AeroraProvenancePage.qml")))));
 
+        // SCR-FLT-03. Products are a station record, so they can be added with nothing connected.
+        list.append(QVariant::fromValue(new QmlComponentInfo(
+            tr("Aerora Products"),
+            QUrl::fromUserInput(QStringLiteral("qrc:/qml/Aerora/Controls/AeroraProductsPage.qml")))));
+
         return list;
     }();
 

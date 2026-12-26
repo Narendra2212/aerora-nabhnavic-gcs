@@ -21,21 +21,26 @@ class Vehicle;
 /// override. It also means the base-class defaults apply where Aerora has no evidence, and those
 /// defaults are the safe ones:
 ///
-/// - Named flight-mode accessors return an empty string, so QGroundControl hides the dependent guided
-///   action. A hidden action cannot be invoked by an operator who believes it works, whereas
-///   guessing a mapping from Aerora authority modes to QGC flight-mode names would put invented
-///   values on the path that decides whether a Return-to-Launch button appears. That mapping is
-///   Q-007 and it is open. The three modes the firmware reports are named for display only: see
-///   the constructor.
-/// - `isCapable()` returns false, so no optional capability is claimed before it is evidenced.
-/// - `adjustIncomingMavlinkMessage()` returns true, so no message is dropped. The plugin observes;
-///   a veto here would silently break `ParameterManager` and FTP for every vehicle of this class.
+/// - Named flight-mode accessors return an empty string. No heartbeat number is known to mean hold,
+///   return or land, so guessing one would tell the operator the aircraft is doing something it may
+///   not be. That mapping is Q-007 and it is open. The three modes the firmware reports are named
+///   for display only: see the constructor.
 /// - `factGroups()` returns nullptr, so no Aerora fact group is registered. See below.
 ///
-/// Those four are therefore deliberately **not** overridden: an override that restates the base
+/// Those are therefore deliberately **not** overridden: an override that restates the base
 /// default is dead code that still has to be reviewed. `AeroraVehicleIntegrationTest` asserts each
 /// of them instead, so the property is checked rather than merely intended, and a future change of
 /// base class cannot alter it silently.
+///
+/// ### Flight commands
+///
+/// Take off, land, return, pause, go to, change altitude and start or continue a mission are standard
+/// MAVLink commands sent through `Vehicle::sendMavCommand*()`, which authorizes each one and shows the
+/// operator every refusal and timeout. They never change the operating mode and never arm: taking off and
+/// starting a mission need an aircraft that is already armed, so spinning up the motors stays a separate
+/// operator action. Every altitude is relative to home. `README.md` holds the contract the firmware must meet.
+///
+/// Offered to multirotors only. Fixed-wing and VTOL aircraft need their own takeoff, landing and hold.
 ///
 /// ### Aerora fact groups reach the vehicle through a registrar, never through `factGroups()`
 ///
@@ -158,6 +163,28 @@ public:
     /// The returned reference is valid until the next call, which is the contract the base already
     /// has: it too returns a reference to a single shared member.
     const QVariantList &toolIndicators(const Vehicle *vehicle) final;
+
+    bool isCapable(const Vehicle* vehicle, FirmwareCapabilities capabilities) const final;
+
+    /// Applies AeroraAirborneMonitor to @a vehicle. Never drops a message.
+    bool adjustIncomingMavlinkMessage(Vehicle* vehicle, mavlink_message_t* message) final;
+
+    void guidedModeTakeoff(Vehicle* vehicle, double takeoffAltRel) const final;
+    void guidedModeLand(Vehicle* vehicle) const final;
+    void guidedModeRTL(Vehicle* vehicle, bool smartRTL) const final;
+    void pauseVehicle(Vehicle* vehicle) const final;
+
+    /// Holds position first when @a pauseVehicle is set, which is what the Fly View Pause action calls. The hold
+    /// is sent even when the altitude is unknown, and the altitude changes only once the hold is accepted.
+    void guidedModeChangeAltitude(Vehicle* vehicle, double altitudeChange, bool pauseVehicle) final;
+
+    /// Flies to @a gotoCoord at the current altitude. Needs an aircraft that accepts `COMMAND_INT`, because the
+    /// other form rounds a position to about a metre.
+    bool guidedModeGotoLocation(Vehicle* vehicle, const QGeoCoordinate& gotoCoord,
+                                double forwardFlightLoiterRadius) const final;
+
+    /// Starts the uploaded mission on the ground, or continues it in flight without returning to its first item.
+    void startMission(Vehicle* vehicle) const final;
 
 protected:
     /// @return The autopilot type matching the claimed firmware class, so parameter metadata
