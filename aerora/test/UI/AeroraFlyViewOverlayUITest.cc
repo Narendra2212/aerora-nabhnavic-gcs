@@ -268,6 +268,35 @@ void AeroraFlyViewOverlayUITest::_linkStatePanelReportsOneRowPerLink()
         });
 }
 
+void AeroraFlyViewOverlayUITest::_linkStatePanelShowsRadioSignalOnlyOnceReported()
+{
+    runWithMockLink(
+        [] { return MockLink::startGenericMockLink(MockConfiguration::OptionNoRadioStatus); },
+        [this](QPointer<MockLink> mockLink, Vehicle* vehicle) {
+            QVERIFY(vehicle);
+
+            QQuickItem* const overlay = _overlay();
+            QVERIFY(overlay);
+            QQuickItem* const row = findItem(overlay, QStringLiteral("aeroraLinkState_radioSignal"));
+            QVERIFY(row);
+
+            // Zero dBm would read as a perfect signal, so a radio that has said nothing must not show a number.
+            QVERIFY(row->property("unknown").toBool());
+
+            mavlink_message_t message{};
+            (void) mavlink_msg_radio_status_pack_chan(static_cast<uint8_t>(mockLink->vehicleId()),
+                                                      MAV_COMP_ID_TELEMETRY_RADIO, mockLink->mavlinkChannel(), &message,
+                                                      static_cast<uint8_t>(-70), static_cast<uint8_t>(-82), 100,
+                                                      static_cast<uint8_t>(-110), static_cast<uint8_t>(-112), 0, 0);
+            mockLink->respondWithMavlinkMessage(message);
+
+            QVERIFY(UnitTest::waitForCondition([row]() { return !row->property("unknown").toBool(); },
+                                               TestTimeout::mediumMs(), QStringLiteral("the radio signal to show")));
+            const QString text = row->property("valueText").toString();
+            QVERIFY2(text.contains(QStringLiteral("-70")) && text.contains(QStringLiteral("-82")), qPrintable(text));
+        });
+}
+
 void AeroraFlyViewOverlayUITest::_payloadPanelAppearsWithTheFirstReportedValue()
 {
     ignoreLogMessage("aerora.telemetry", QtWarningMsg,

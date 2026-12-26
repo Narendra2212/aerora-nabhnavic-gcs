@@ -427,9 +427,9 @@ void AeroraUiFoundationTest::_upstreamBindingsTheNewScreensDependOnResolve()
 
     // SCR-VEH-04 reads the SYS_STATUS sensor model off the vehicle.
     const QMetaObject* const vehicleMeta = &Vehicle::staticMetaObject;
-    for (const char* const property :
-         {"sysStatusSensorInfo", "allSensorsHealthy", "firmwareMajorVersion", "firmwareMinorVersion",
-          "firmwarePatchVersion", "firmwareVersionTypeString", "gitHash", "vehicleLinkManager", "mavlinkLossPercent"}) {
+    for (const char* const property : {"sysStatusSensorInfo", "allSensorsHealthy", "firmwareMajorVersion",
+                                       "firmwareMinorVersion", "firmwarePatchVersion", "firmwareVersionTypeString",
+                                       "gitHash", "vehicleLinkManager", "mavlinkLossPercent", "radioStatus"}) {
         QVERIFY2(vehicleMeta->indexOfProperty(property) != -1,
                  qPrintable(QStringLiteral("an Aerora screen reads Vehicle.%1").arg(QString::fromUtf8(property))));
     }

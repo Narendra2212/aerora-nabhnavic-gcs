@@ -34,9 +34,9 @@ import QGroundControl.Controls
 /// \section radio What this panel does not claim
 ///
 /// No Aerora radio has been attached to anything (`D-004`), and `P7-RAD-003` makes every Aerora
-/// radio capability designed rather than supported. These readings are QGroundControl's own link
-/// layer, which is reused unchanged (`P7-RAD-001`); nothing here reports on an Aerora radio,
-/// because there is nothing to report. `P7-RAD-004` asks that a designed-but-unverified interface
+/// radio capability designed rather than supported. The link rows are QGroundControl's own link
+/// layer, reused unchanged (`P7-RAD-001`), and the two signal rows show what a radio reports in
+/// `RADIO_STATUS` and `RC_CHANNELS`. `P7-RAD-004` asks that a designed-but-unverified interface
 /// be labelled as such in the UI, and the footer is that label.
 ///
 /// \section readonly Read-only
@@ -74,6 +74,16 @@ QGCGroupBox {
     /// Total loss of communication across every link, which is a different fact from one link
     /// being down and is reported separately for that reason.
     readonly property bool _communicationLost: !!root._links && root._links.communicationLost
+
+    /// The data radio's own report, or null until one arrives. A LoRa or telemetry radio sends it about itself,
+    /// so it does not say which row above it belongs to.
+    readonly property var _radio: root.vehicle && root.vehicle.radioStatus.telemetryAvailable
+                                  ? root.vehicle.radioStatus
+                                  : null
+
+    /// The radio controller's signal in percent. Upstream uses anything outside 1 to 100 for "not reported".
+    readonly property int _rcSignal: root.vehicle ? root.vehicle.rcRSSI.rawValue : 0
+    readonly property bool _rcSignalReported: root._rcSignal > 0 && root._rcSignal <= 100
 
     ColumnLayout {
         anchors.fill: parent
@@ -149,10 +159,29 @@ QGCGroupBox {
             // defined. The figure is shown; the judgement is not made.
         }
 
+        AeroraOverlayValueRow {
+            objectName: "aeroraLinkState_radioSignal"
+            Layout.fillWidth: true
+            visible: !!root.vehicle
+            label: qsTr("Data radio signal, here / aircraft")
+            valueText: root._radio ? qsTr("%1 / %2 dBm").arg(root._radio.lrssi.rawValue).arg(root._radio.rrssi.rawValue)
+                                   : qsTr("Not reported")
+            unknown: !root._radio
+        }
+
+        AeroraOverlayValueRow {
+            objectName: "aeroraLinkState_rcSignal"
+            Layout.fillWidth: true
+            visible: !!root.vehicle
+            label: qsTr("Radio controller signal")
+            valueText: root._rcSignalReported ? qsTr("%1%").arg(root._rcSignal) : qsTr("Not reported")
+            unknown: !root._rcSignalReported
+        }
+
         QGCLabel {
             Layout.fillWidth: true
-            text: qsTr("Link readings are QGroundControl's own. No Aerora radio is attached and none is "
-                       + "supported; per-link quality is not reported by the link layer.")
+            text: qsTr("Signal is shown as the radio reports it. No Aerora radio has been tested with this "
+                       + "station yet.")
             color: qgcPal.colorGrey
             font.pointSize: ScreenTools.smallFontPointSize
             wrapMode: Text.WordWrap

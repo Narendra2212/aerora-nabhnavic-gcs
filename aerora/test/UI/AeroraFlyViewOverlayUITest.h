@@ -67,6 +67,7 @@ private slots:
     // SCR-LIV-07. The panel reads the vehicle's own link manager, so this holds its row count and
     // the parallel-list invariant against the vehicle rather than against a fixture's expectation.
     void _linkStatePanelReportsOneRowPerLink();
+    void _linkStatePanelShowsRadioSignalOnlyOnceReported();
     void _payloadPanelAppearsWithTheFirstReportedValue();
 
     // SCR-SHL-03. The enforcement strip reaches the toolbar through a QUrl in toolBarIndicators()
