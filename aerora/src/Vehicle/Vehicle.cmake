@@ -25,6 +25,7 @@
 #       add_qgc_test(AeroraVehicleIntegrationTest LABELS Unit)
 #       add_qgc_test(AeroraVehicleSetupTest LABELS Unit)
 #       add_qgc_test(AeroraProfileRegistryTest LABELS Unit)
+#       add_qgc_test(AeroraProductCatalogTest LABELS Unit)
 #       add_qgc_test(AeroraVehicleLifecycleTest LABELS Integration Vehicle)
 #       add_qgc_test(AeroraFlightCommandTest LABELS Integration Vehicle)
 #   endif()

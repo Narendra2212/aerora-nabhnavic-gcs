@@ -92,6 +92,12 @@ void AeroraFlightCommandTest::init()
     ignoreLogMessage("ComponentInformation.RequestMetaDataTypeStateMachine", QtWarningMsg,
                      QRegularExpression(QStringLiteral("failed to load metadata")));
 
+    // The flying transition creates QGCPressure, which warns on hosts without a pressure backend.
+    ignoreLogMessage("Utilities.QGCSensors", QtWarningMsg,
+                     QRegularExpression(QStringLiteral("Failed to connect to pressure backend")));
+    ignoreLogMessage("Utilities.QGCSensors", QtWarningMsg,
+                     QRegularExpression(QStringLiteral("Error Initializing Pressure Sensor")));
+
     _recorder = std::make_shared<Recorder>();
     AeroraCommandAuthorizer* const authorizer = AeroraCommandAuthorizer::instance();
     authorizer->setIdentityProvider(std::make_unique<StubIdentityProvider>());
