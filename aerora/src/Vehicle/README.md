@@ -757,7 +757,7 @@ unordered and unreviewable.
 | **Flight authority** | Nothing. It issues no command, requests no mode change, and arms nothing. The flight controller keeps local authority |
 | **Failsafe** | Nothing. No RTL, LAND, HOLD, DISARM or termination is initiated or inferred. Reported failsafe state may be observed, displayed and logged by other workstreams |
 | **Companion / GPU** | Nothing. The companion computer proposes and the flight controller decides. No proposal format, autonomy state enum, acceptance threshold or GPU message id is defined here |
-| **Authority modes** | Nothing. The evidenced sentinels (manual 100, autonomous coverage 101, semi-auto supervised 102) are not reinterpreted, extended or embedded in this subtree. Authority state may be exposed through a service; the decision is not this layer's |
+| **Authority modes** | Display only. A heartbeat `custom_mode` of 100, 101 or 102 is shown as Manual, Autonomous or Hybrid, and any other number is shown as unrecognised. No authority is inferred from it and no mode change is sent. Authority state may be exposed through a service; the decision is not this layer's |
 | **Command authorization** | Nothing. Owned by the security workstream through `QGCCorePlugin::authorizeMavCommand()` |
 | **Radio** | Nothing. No transport, no USB VID/PID, no enumeration assumption. Radio remains deferred |
 | **Telemetry state engine** | Nothing beyond an attachment point |
@@ -962,7 +962,7 @@ Only genuine blockers. Nothing here is answerable from this repository.
 | **Telemetry service name** | `AeroraTelemetrySet` publishes no `kServiceName`; the composition root supplies `"telemetry"` | Nothing. One constant, to be adopted on the type by M-Telemetry |
 | ~~Overlay aggregation~~ | **Closed.** `aerora/CMakeLists.txt` includes every module manifest, this one among them, and registers this module's four tests | — |
 | **Q-018** | The `MAV_AUTOPILOT` value Aerora firmware reports | Nothing structural. `AeroraFirmwareClaim::kFirmwareClass` is one line |
-| **Q-007** | Aerora flight-mode and authority-mode mapping | Every named flight-mode accessor. Empty is the safe state meanwhile |
+| **Q-007** | Which number means hold, return, land and the other named actions. The three operating modes were settled on 2026-12-26: `custom_mode` 100 manual, 101 autonomous, 102 hybrid. They come from the firmware model and are not yet confirmed on hardware | Every named flight-mode accessor. Empty is the safe state meanwhile |
 | Aerora fleet identity format | Serial, UUID, registration number — none evidenced | Nothing structural. The token is opaque |
 | Aerora capability identifiers | No capability key is evidenced | Nothing structural. Keys are opaque strings |
 | **Q4-004** | Whether to disable the upstream factories | Nothing in this module. Evidence that narrows it is above: there is no selection race, so this is a product and UI decision with a known test-suite cost |

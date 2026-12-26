@@ -7,6 +7,7 @@
             "shortDesc": "Standoff from the worked surface, measured along the surface normal.",
             "type": "double",
             "units": "m",
+            "min": 1.0,
             "decimalPlaces": 2
         },
         {

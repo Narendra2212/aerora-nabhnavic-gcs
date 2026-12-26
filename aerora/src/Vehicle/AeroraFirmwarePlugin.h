@@ -21,11 +21,12 @@ class Vehicle;
 /// override. It also means the base-class defaults apply where Aerora has no evidence, and those
 /// defaults are the safe ones:
 ///
-/// - Flight-mode accessors return an empty string, so QGroundControl hides the dependent guided
+/// - Named flight-mode accessors return an empty string, so QGroundControl hides the dependent guided
 ///   action. A hidden action cannot be invoked by an operator who believes it works, whereas
 ///   guessing a mapping from Aerora authority modes to QGC flight-mode names would put invented
 ///   values on the path that decides whether a Return-to-Launch button appears. That mapping is
-///   Q-007 and it is open.
+///   Q-007 and it is open. The three modes the firmware reports are named for display only: see
+///   the constructor.
 /// - `isCapable()` returns false, so no optional capability is claimed before it is evidenced.
 /// - `adjustIncomingMavlinkMessage()` returns true, so no message is dropped. The plugin observes;
 ///   a veto here would silently break `ParameterManager` and FTP for every vehicle of this class.
@@ -88,6 +89,12 @@ class AeroraFirmwarePlugin : public FirmwarePlugin
     Q_OBJECT
 
 public:
+    /// Heartbeat `custom_mode` values. The firmware must send these numbers with
+    /// `MAV_MODE_FLAG_CUSTOM_MODE_ENABLED` set.
+    static constexpr uint32_t kManualMode = 100;
+    static constexpr uint32_t kAutonomousMode = 101;
+    static constexpr uint32_t kHybridMode = 102;
+
     explicit AeroraFirmwarePlugin(QObject *parent = nullptr);
     ~AeroraFirmwarePlugin() override;
 

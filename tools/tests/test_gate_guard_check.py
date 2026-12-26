@@ -3409,8 +3409,8 @@ def test_contract_surface_reads_the_real_source_tree_and_qualifies_every_symbol(
     kinds = Counter(element.kind for element in declared)
 
     assert collisions == []
-    assert len(declared) == 223
-    assert kinds == {ENUMERATOR_KIND: 147, REGISTRY_KEY_KIND: 48, CONSTANT_KIND: 28}
+    assert len(declared) == 226
+    assert kinds == {ENUMERATOR_KIND: 147, REGISTRY_KEY_KIND: 48, CONSTANT_KIND: 31}
     for module in (
         "AeroraTelemetrySet",
         "AeroraPayloadModel",

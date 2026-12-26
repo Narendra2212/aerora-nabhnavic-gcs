@@ -259,6 +259,22 @@ void AeroraVehicleIntegrationTest::_firmwarePluginKeepsBaseClassSafeDefaults()
     verifyExpectedLogMessage();
 }
 
+void AeroraVehicleIntegrationTest::_firmwarePluginNamesTheThreeOperatingModes()
+{
+    const AeroraFirmwarePlugin plugin;
+
+    QCOMPARE(plugin.flightMode(MAV_MODE_FLAG_CUSTOM_MODE_ENABLED, 100), QStringLiteral("Manual"));
+    QCOMPARE(plugin.flightMode(MAV_MODE_FLAG_CUSTOM_MODE_ENABLED, 101), QStringLiteral("Autonomous"));
+    QCOMPARE(plugin.flightMode(MAV_MODE_FLAG_CUSTOM_MODE_ENABLED, 102), QStringLiteral("Hybrid"));
+
+    // Any other number stays visibly unrecognised, the specs' single-digit set included.
+    QCOMPARE(plugin.flightMode(MAV_MODE_FLAG_CUSTOM_MODE_ENABLED, 1), QStringLiteral("Custom:0x1"));
+    QCOMPARE(plugin.flightMode(MAV_MODE_FLAG_CUSTOM_MODE_ENABLED, 103), QStringLiteral("Custom:0x67"));
+
+    // The number means nothing unless the vehicle says it is a custom mode.
+    QCOMPARE(plugin.flightMode(MAV_MODE_FLAG_STABILIZE_ENABLED, 101).trimmed(), QStringLiteral("Stabilize"));
+}
+
 void AeroraVehicleIntegrationTest::_factoryRegistersItselfAndClaimsOneFirmwareClass()
 {
     // Deliberately found through the registry rather than by naming AeroraFirmwarePluginFactoryImp.
