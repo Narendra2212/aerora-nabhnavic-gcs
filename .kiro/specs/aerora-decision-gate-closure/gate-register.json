@@ -2187,6 +2187,51 @@
         "reachesNoForbiddenPath": true,
         "reason": "removes one obstruction from the plan open in the editor; it reaches no outbound command path, no mission upload, start or resume path, and no AeroraMissionObserver::verify()",
         "requirement": "5.1"
+      },
+      {
+        "screen": "SCR-FLT-03",
+        "file": "aerora/src/UI/Screens/AeroraProductsPage.qml",
+        "control": "aeroraProducts_removeButton",
+        "handler": "AeroraProducts.remove(productRow.modelData.name)",
+        "reachesNoForbiddenPath": true,
+        "reason": "removes an operator-added product from the station settings; it reaches no outbound command path, no mission upload, start or resume path, and no AeroraMissionObserver::verify()",
+        "requirement": "5.1"
+      },
+      {
+        "screen": "SCR-FLT-03",
+        "file": "aerora/src/UI/Screens/AeroraProductsPage.qml",
+        "control": "aeroraProducts_nameField",
+        "handler": "placeholderText: qsTr(\"Name\")",
+        "reachesNoForbiddenPath": true,
+        "reason": "holds the name typed for a new product and has no handler; it reaches no outbound command path, no mission upload, start or resume path, and no AeroraMissionObserver::verify()",
+        "requirement": "5.1"
+      },
+      {
+        "screen": "SCR-FLT-03",
+        "file": "aerora/src/UI/Screens/AeroraProductsPage.qml",
+        "control": "aeroraProducts_airframeCombo",
+        "handler": "model: AeroraProducts.airframes",
+        "reachesNoForbiddenPath": true,
+        "reason": "holds the airframe chosen for a new product and has no handler; it reaches no outbound command path, no mission upload, start or resume path, and no AeroraMissionObserver::verify()",
+        "requirement": "5.1"
+      },
+      {
+        "screen": "SCR-FLT-03",
+        "file": "aerora/src/UI/Screens/AeroraProductsPage.qml",
+        "control": "aeroraProducts_tetherCheck",
+        "handler": "text: qsTr(\"Can fly on the tether\")",
+        "reachesNoForbiddenPath": true,
+        "reason": "holds the tether choice for a new product and has no handler; it reaches no outbound command path, no mission upload, start or resume path, and no AeroraMissionObserver::verify()",
+        "requirement": "5.1"
+      },
+      {
+        "screen": "SCR-FLT-03",
+        "file": "aerora/src/UI/Screens/AeroraProductsPage.qml",
+        "control": "aeroraProducts_addButton",
+        "handler": "AeroraProducts.add(nameField.text, airframeCombo.currentValue, tetherCheck.checked)",
+        "reachesNoForbiddenPath": true,
+        "reason": "adds a product to the station settings; it reaches no outbound command path, no mission upload, start or resume path, and no AeroraMissionObserver::verify()",
+        "requirement": "5.1"
       }
     ],
     "forbiddenUntil": [
@@ -3610,6 +3655,12 @@
       "kind": "constant",
       "gate": "none",
       "reason": "how far from its home altitude an armed aircraft must be before the station treats it as airborne, used only while the aircraft reports no landed state; a display and action-visibility threshold that no Gate holds"
+    },
+    {
+      "symbol": "kAirframes",
+      "kind": "constant",
+      "gate": "none",
+      "reason": "the airframes a station-side product record can name; never transmitted and matched against no product-family identifier"
     },
     {
       "symbol": "kCapabilityVocabularyAccepted",

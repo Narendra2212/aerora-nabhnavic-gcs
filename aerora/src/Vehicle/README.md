@@ -145,6 +145,7 @@ fails when the translation unit is dropped instead of forcing it to link.
 | `AeroraVehicleIdentity.{h,cc}` | MAVLink identity and Aerora fleet identity, kept apart |
 | `AeroraVehicleCapabilities.{h,cc}` | Five capability categories with a three-state evidence model |
 | `AeroraAirborneMonitor.{h,cc}` | Works out whether an aircraft is airborne when it does not report it |
+| `AeroraProductCatalog.{h,cc}` | The products the station knows: a name, an airframe and tether use, kept in the settings |
 | `AeroraProductProfile.{h,cc}` | Product-family interface and registry. No profile implemented |
 | `AeroraVehicleLog.{h,cc}` | `Aerora.Vehicle` logging category |
 | `Vehicle.cmake` | Variable-only source manifest. Defines no target and no `PARENT_SCOPE` |
@@ -742,6 +743,16 @@ A profile declares its own id, decides whether it matches a capability inventory
 own services. The vehicle layer knows only the interface, so a new product family is a new file
 rather than a change to shared code. There is deliberately **no enumeration of families** anywhere
 in this subtree — adding one would reintroduce the conditional the design exists to avoid.
+
+### Adding a product
+
+An operator adds a product on Analyze › Aerora Products by giving it a name, an airframe and whether it can
+fly on the tether. `AeroraProductCatalog` keeps it in the application settings. The station ships with a
+hexacopter and an octocopter. The page compares the connected aircraft's reported type with that list.
+
+A catalogue entry is a record, not behaviour: it is never transmitted, grants no capability and selects no
+`AeroraProductProfile`. Fixed wing and VTOL can be added, and the page says that the station cannot send them
+flight commands yet.
 
 Resolution refuses ambiguity: two matching profiles resolve to nothing and log a warning, rather
 than letting registration order pick a winner. Registration order is link order, and a defect that

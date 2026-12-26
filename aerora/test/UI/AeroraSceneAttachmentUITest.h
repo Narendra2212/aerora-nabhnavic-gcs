@@ -81,6 +81,9 @@ private slots:
     // singleton the page reads against a C++ instance of the same type.
     void _provenancePageIsReachableAndReadsTheRegisteredSingleton();
 
+    // SCR-FLT-03. Adds a product the way an operator does, checks it is listed, and removes it again.
+    void _aProductCanBeAddedAndRemovedOnTheProductsPage();
+
     // Property 24, over the pages this suite can reach: Requirement 5 criterion 1's read-only
     // presentation, asserted against the *rendered* content rather than against the source text.
     //

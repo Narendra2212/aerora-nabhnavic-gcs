@@ -70,6 +70,7 @@ constexpr const char* kServiceDiagnosticsPageFile = "AeroraServiceDiagnosticsPag
 constexpr const char* kSecurityPosturePageFile = "AeroraSecurityPosturePage.qml";
 constexpr const char* kErrorReportPageFile = "AeroraErrorReportPage.qml";
 constexpr const char* kProvenancePageFile = "AeroraProvenancePage.qml";
+constexpr const char* kProductsPageFile = "AeroraProductsPage.qml";
 
 /// SCR-HLP-02's page. An AnalyzePage rather than a SetupPage, but the compile check is the same
 /// question - whether the document's types and property names resolve - so it shares the slot.
@@ -961,6 +962,7 @@ void AeroraUiFoundationTest::_aeroraPageDocumentsCompile_data()
     QTest::newRow("security posture") << QByteArray(kSecurityPosturePageFile);
     QTest::newRow("error report") << QByteArray(kErrorReportPageFile);
     QTest::newRow("provenance") << QByteArray(kProvenancePageFile);
+    QTest::newRow("products") << QByteArray(kProductsPageFile);
 }
 
 void AeroraUiFoundationTest::_aeroraPageDocumentsCompile()

@@ -90,6 +90,8 @@ set(AERORA_VEHICLE_SOURCES
     ${AERORA_VEHICLE_DIR}/AeroraFirmwarePlugin.h
     ${AERORA_VEHICLE_DIR}/AeroraFirmwarePluginFactory.cc
     ${AERORA_VEHICLE_DIR}/AeroraFirmwarePluginFactory.h
+    ${AERORA_VEHICLE_DIR}/AeroraProductCatalog.cc
+    ${AERORA_VEHICLE_DIR}/AeroraProductCatalog.h
     ${AERORA_VEHICLE_DIR}/AeroraProductProfile.cc
     ${AERORA_VEHICLE_DIR}/AeroraProductProfile.h
     ${AERORA_VEHICLE_DIR}/AeroraToolIndicators.cc
@@ -179,6 +181,8 @@ set(AERORA_VEHICLE_TEST_SOURCES
     ${AERORA_VEHICLE_TEST_DIR}/AeroraVehicleMock.h
     ${AERORA_VEHICLE_TEST_DIR}/AeroraFlightCommandTest.cc
     ${AERORA_VEHICLE_TEST_DIR}/AeroraFlightCommandTest.h
+    ${AERORA_VEHICLE_TEST_DIR}/AeroraProductCatalogTest.cc
+    ${AERORA_VEHICLE_TEST_DIR}/AeroraProductCatalogTest.h
     ${AERORA_VEHICLE_TEST_DIR}/AeroraProfileRegistryTest.cc
     ${AERORA_VEHICLE_TEST_DIR}/AeroraProfileRegistryTest.h
     ${AERORA_VEHICLE_TEST_DIR}/AeroraVehicleIntegrationTest.cc
@@ -201,6 +205,12 @@ set(AERORA_VEHICLE_TEST_INCLUDE_DIRECTORIES ${AERORA_VEHICLE_TEST_DIR} ${CMAKE_S
 # label sets differ: the three Unit tests need no Vehicle, no link and no event loop, while
 # AeroraVehicleLifecycleTest drives a MockLink connection. See the integration snippet at the top
 # of this file for the exact calls.
-set(AERORA_VEHICLE_TEST_NAMES AeroraVehicleIntegrationTest AeroraVehicleSetupTest AeroraProfileRegistryTest
-                              AeroraVehicleLifecycleTest AeroraVehicleStoreTest AeroraFlightCommandTest
+set(AERORA_VEHICLE_TEST_NAMES
+    AeroraVehicleIntegrationTest
+    AeroraVehicleSetupTest
+    AeroraProfileRegistryTest
+    AeroraVehicleLifecycleTest
+    AeroraVehicleStoreTest
+    AeroraFlightCommandTest
+    AeroraProductCatalogTest
 )

@@ -505,6 +505,17 @@ REAL_EDITOR_HANDLERS = {
         "root.missionItem.removeObstruction(obstructionDelegate.index)"
     ),
 }
+REAL_PRODUCTS_SCREEN = "SCR-FLT-03"
+REAL_PRODUCTS_DOCUMENT = "aerora/src/UI/Screens/AeroraProductsPage.qml"
+REAL_PRODUCTS_HANDLERS = {
+    "aeroraProducts_removeButton": "AeroraProducts.remove(productRow.modelData.name)",
+    "aeroraProducts_nameField": 'placeholderText: qsTr("Name")',
+    "aeroraProducts_airframeCombo": "model: AeroraProducts.airframes",
+    "aeroraProducts_tetherCheck": 'text: qsTr("Can fly on the tether")',
+    "aeroraProducts_addButton": (
+        "AeroraProducts.add(nameField.text, airframeCombo.currentValue, tetherCheck.checked)"
+    ),
+}
 
 
 def _override_entries(*entries: tuple[str, str]) -> str:
@@ -2989,7 +3000,9 @@ def test_actionable_control_reads_the_real_qml_tree_and_finds_only_the_recorded_
     The Surface Coverage editor carries three more, which edit the obstruction list of the plan open
     on the station and reach none of those paths either.
 
-    So the posture that makes the real tree pass records one exception and four sites, and a rule
+    The Products page carries five, which fill in and edit the station's own product list.
+
+    So the posture that makes the real tree pass records one exception and nine sites, and a rule
     admitting only the exception would reject the repository on every commit. Every document is
     asserted to carry its controls and the tree is asserted to carry no other, which is what fails
     the day another arrives.
@@ -3011,6 +3024,15 @@ def test_actionable_control_reads_the_real_qml_tree_and_finds_only_the_recorded_
             )
             for control, handler in REAL_EDITOR_HANDLERS.items()
         ),
+        *(
+            _site(
+                screen=REAL_PRODUCTS_SCREEN,
+                file=REAL_PRODUCTS_DOCUMENT,
+                control=control,
+                handler=handler,
+            )
+            for control, handler in REAL_PRODUCTS_HANDLERS.items()
+        ),
     )
     register = replace(
         register,
@@ -3026,7 +3048,12 @@ def test_actionable_control_reads_the_real_qml_tree_and_finds_only_the_recorded_
             ],
         ),
     )
-    read = (REAL_EXCEPTION_DOCUMENT, REAL_SITE_DOCUMENT, REAL_EDITOR_DOCUMENT)
+    read = (
+        REAL_EXCEPTION_DOCUMENT,
+        REAL_SITE_DOCUMENT,
+        REAL_EDITOR_DOCUMENT,
+        REAL_PRODUCTS_DOCUMENT,
+    )
     before = {path: (REPO_ROOT / path).read_text(encoding="utf-8") for path in read}
 
     assert f'objectName: "{REAL_EXCEPTION_CONTROL}"' in before[REAL_EXCEPTION_DOCUMENT]
@@ -3035,6 +3062,9 @@ def test_actionable_control_reads_the_real_qml_tree_and_finds_only_the_recorded_
     for control, handler in REAL_EDITOR_HANDLERS.items():
         assert f'objectName: "{control}"' in before[REAL_EDITOR_DOCUMENT]
         assert handler in before[REAL_EDITOR_DOCUMENT]
+    for control, handler in REAL_PRODUCTS_HANDLERS.items():
+        assert f'objectName: "{control}"' in before[REAL_PRODUCTS_DOCUMENT]
+        assert handler in before[REAL_PRODUCTS_DOCUMENT]
     assert check_actionable_control(_premises(register)) == []
     assert {path: (REPO_ROOT / path).read_text(encoding="utf-8") for path in read} == before
 
@@ -3414,8 +3444,8 @@ def test_contract_surface_reads_the_real_source_tree_and_qualifies_every_symbol(
     kinds = Counter(element.kind for element in declared)
 
     assert collisions == []
-    assert len(declared) == 236
-    assert kinds == {ENUMERATOR_KIND: 149, REGISTRY_KEY_KIND: 51, CONSTANT_KIND: 36}
+    assert len(declared) == 237
+    assert kinds == {ENUMERATOR_KIND: 149, REGISTRY_KEY_KIND: 51, CONSTANT_KIND: 37}
     for module in (
         "AeroraTelemetrySet",
         "AeroraPayloadModel",

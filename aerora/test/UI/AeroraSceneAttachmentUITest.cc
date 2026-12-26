@@ -7,6 +7,7 @@
 #include <QtCore/QMetaEnum>
 #include <QtCore/QMetaObject>
 #include <QtCore/QRegularExpression>
+#include <QtCore/QSettings>
 #include <QtCore/QString>
 #include <QtCore/QStringList>
 #include <QtCore/QVariant>
@@ -62,6 +63,8 @@ constexpr const char* kErrorReportEntryButton = "analyzeButton_Aerora Error Repo
 constexpr const char* kErrorReportFlickable = "aeroraErrorReport_flickable";
 constexpr const char* kProvenanceEntryButton = "analyzeButton_Aerora Build";
 constexpr const char* kProvenanceFlickable = "aeroraProvenance_flickable";
+constexpr const char* kProductsEntryButton = "analyzeButton_Aerora Products";
+constexpr const char* kProductsFlickable = "aeroraProducts_flickable";
 
 /// The one actionable control the Gate_Register records on an Aerora screen reachable from here,
 /// and the page content that carries it.
@@ -400,6 +403,38 @@ void AeroraSceneAttachmentUITest::_provenancePageIsReachableAndReadsTheRegistere
     const QVariant pageReading = page->property("_commitKnown");
     QVERIFY2(pageReading.isValid(), "the page must expose the reading it took from the singleton");
     QCOMPARE(pageReading.toBool(), reference.isCommitKnown());
+}
+
+void AeroraSceneAttachmentUITest::_aProductCanBeAddedAndRemovedOnTheProductsPage()
+{
+    QSettings().remove(QStringLiteral("AeroraProducts"));
+
+    startUI();
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+
+    QVERIFY(clickToolSelectDropdownButton(QStringLiteral("toolbar_viewAnalyze")));
+    QVERIFY(clickButtonScrolled(QString::fromUtf8(kProductsEntryButton), QString::fromUtf8(kAnalyzeListFlickable)));
+
+    const QString flickable = QString::fromUtf8(kProductsFlickable);
+    const QString addButton = QStringLiteral("aeroraProducts_addButton");
+    const QString removeButton = QStringLiteral("aeroraProducts_removeButton");
+    QVERIFY(findVisibleItem(_rootItem, flickable, TestTimeout::mediumMs()));
+
+    // No name yet, so the page has to say what is missing and add nothing.
+    QVERIFY(clickButtonScrolled(addButton, flickable));
+    QVERIFY(verifyVisibility(QStringLiteral("aeroraProducts_problem"), true, QStringLiteral("no name")));
+    QVERIFY(verifyVisibility(removeButton, false, QStringLiteral("nothing added")));
+
+    QQuickItem* const nameField = findVisibleItemScrolled(QStringLiteral("aeroraProducts_nameField"), flickable);
+    QVERIFY(nameField);
+    QVERIFY(nameField->setProperty("text", QStringLiteral("Test Painter")));
+    QVERIFY(clickButtonScrolled(addButton, flickable));
+
+    // Only a product the operator added carries a remove button.
+    QVERIFY(clickButtonScrolled(removeButton, flickable));
+    QVERIFY(verifyVisibility(removeButton, false, QStringLiteral("removed")));
 }
 
 void AeroraSceneAttachmentUITest::_onlyTheRecordedControlIsActionableOnAnAeroraPage()

@@ -174,6 +174,7 @@ set(AERORA_UI_QML_FILES
     ${AERORA_UI_DIR}/Screens/AeroraIdentityPage.qml
     ${AERORA_UI_DIR}/Screens/AeroraMissionProgressPage.qml
     ${AERORA_UI_DIR}/Screens/AeroraOperationsHub.qml
+    ${AERORA_UI_DIR}/Screens/AeroraProductsPage.qml
     ${AERORA_UI_DIR}/Screens/AeroraProvenancePage.qml
     ${AERORA_UI_DIR}/Screens/AeroraSecurityPosturePage.qml
     ${AERORA_UI_DIR}/Screens/AeroraServiceDiagnosticsPage.qml
