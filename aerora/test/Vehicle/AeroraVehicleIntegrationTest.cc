@@ -4,6 +4,7 @@
 #include <QtTest/QSignalSpy>
 #include <QtTest/QTest>
 
+#include "AeroraAirborneMonitor.h"
 #include "AeroraCorePlugin.h"
 #include "AeroraFirmwareClaim.h"
 #include "AeroraFirmwarePlugin.h"
@@ -19,6 +20,7 @@
 #include "AeroraVehicleMock.h"
 #include "AeroraVehicleServices.h"
 #include "FirmwarePluginFactory.h"
+#include "MAVLinkLib.h"
 #include "QGCMAVLink.h"
 
 using Category = AeroraVehicleCapabilities::Category;
@@ -29,6 +31,29 @@ namespace {
 constexpr const char *kLogCategory = "Aerora.Vehicle";
 
 /// Every optional capability QGroundControl can ask a firmware plugin about.
+mavlink_message_t heartbeat(bool armed)
+{
+    mavlink_message_t message{};
+    (void) mavlink_msg_heartbeat_pack(1, MAV_COMP_ID_AUTOPILOT1, &message, MAV_TYPE_HEXAROTOR, MAV_AUTOPILOT_GENERIC,
+                                      armed ? MAV_MODE_FLAG_SAFETY_ARMED : 0, 0, MAV_STATE_STANDBY);
+    return message;
+}
+
+mavlink_message_t relativeAltitude(int32_t millimeters)
+{
+    mavlink_message_t message{};
+    (void) mavlink_msg_global_position_int_pack(1, MAV_COMP_ID_AUTOPILOT1, &message, 0, 0, 0, 0, millimeters, 0, 0, 0,
+                                                0);
+    return message;
+}
+
+mavlink_message_t landedState(uint8_t state)
+{
+    mavlink_message_t message{};
+    (void) mavlink_msg_extended_sys_state_pack(1, MAV_COMP_ID_AUTOPILOT1, &message, MAV_VTOL_STATE_UNDEFINED, state);
+    return message;
+}
+
 const QList<FirmwarePlugin::FirmwareCapabilities> &allFirmwareCapabilities()
 {
     static const QList<FirmwarePlugin::FirmwareCapabilities> capabilities = {
@@ -219,15 +244,15 @@ void AeroraVehicleIntegrationTest::_firmwarePluginKeepsBaseClassSafeDefaults()
     // A future change that overrides factGroups() to return a set fails here, which is the point.
     QCOMPARE(plugin.factGroups(), nullptr);
 
-    // No optional capability is claimed without evidence.
+    // No optional capability is claimed without a vehicle. AeroraFlightCommandTest covers a connected one.
     for (const FirmwarePlugin::FirmwareCapabilities capability : allFirmwareCapabilities()) {
         QVERIFY2(!plugin.isCapable(nullptr, capability),
                  qPrintable(QStringLiteral("capability claimed without evidence: %1")
                                 .arg(static_cast<int>(capability))));
     }
 
-    // An empty flight-mode name makes QGroundControl hide the dependent guided action. Hiding is
-    // the safe failure; a guessed Aerora mode name would wire a button to the wrong behaviour.
+    // Unknown until the firmware documents which number means which. A guessed name would tell the operator the
+    // aircraft is returning or landing when it may not be.
     QVERIFY(plugin.pauseFlightMode().isEmpty());
     QVERIFY(plugin.missionFlightMode().isEmpty());
     QVERIFY(plugin.rtlFlightMode().isEmpty());
@@ -273,6 +298,41 @@ void AeroraVehicleIntegrationTest::_firmwarePluginNamesTheThreeOperatingModes()
 
     // The number means nothing unless the vehicle says it is a custom mode.
     QCOMPARE(plugin.flightMode(MAV_MODE_FLAG_STABILIZE_ENABLED, 101).trimmed(), QStringLiteral("Stabilize"));
+}
+
+void AeroraVehicleIntegrationTest::_airborneIsWorkedOutFromAltitudeUntilDisarmed()
+{
+    AeroraAirborneMonitor monitor;
+
+    // A disarmed aircraft is on the ground whatever its altitude reads.
+    QCOMPARE(monitor.observe(heartbeat(false)), std::optional(false));
+    QCOMPARE(monitor.observe(relativeAltitude(20000)), std::optional(false));
+
+    QCOMPARE(monitor.observe(heartbeat(true)), std::optional(false));
+    QCOMPARE(monitor.observe(relativeAltitude(1000)), std::optional(false));
+    QCOMPARE(monitor.observe(relativeAltitude(1001)), std::optional(true));
+
+    // Still airborne at its home altitude, as when hovering level with the roof it left from.
+    QCOMPARE(monitor.observe(relativeAltitude(0)), std::optional(true));
+    QCOMPARE(monitor.observe(heartbeat(true)), std::optional(true));
+    QCOMPARE(monitor.observe(heartbeat(false)), std::optional(false));
+
+    // First seen below its home altitude.
+    QCOMPARE(monitor.observe(heartbeat(true)), std::optional(false));
+    QCOMPARE(monitor.observe(relativeAltitude(-5000)), std::optional(true));
+}
+
+void AeroraVehicleIntegrationTest::_airborneFollowsAReportedLandedState()
+{
+    AeroraAirborneMonitor monitor;
+    (void) monitor.observe(heartbeat(true));
+
+    // Undefined is not a report.
+    QCOMPARE(monitor.observe(landedState(MAV_LANDED_STATE_UNDEFINED)), std::optional(false));
+    QCOMPARE(monitor.observe(relativeAltitude(5000)), std::optional(true));
+
+    QCOMPARE(monitor.observe(landedState(MAV_LANDED_STATE_ON_GROUND)), std::nullopt);
+    QCOMPARE(monitor.observe(relativeAltitude(5000)), std::nullopt);
 }
 
 void AeroraVehicleIntegrationTest::_factoryRegistersItselfAndClaimsOneFirmwareClass()

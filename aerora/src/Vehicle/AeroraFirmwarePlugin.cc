@@ -1,7 +1,14 @@
 #include "AeroraFirmwarePlugin.h"
 
-#include <QtCore/QString>
+#include <cmath>
+#include <limits>
+#include <memory>
+#include <optional>
 
+#include <QtCore/QString>
+#include <QtPositioning/QGeoCoordinate>
+
+#include "AeroraAirborneMonitor.h"
 #include "AeroraAutoPilotPlugin.h"
 #include "AeroraDualPowerConfiguration.h"
 #include "AeroraFirmwareClaim.h"
@@ -14,9 +21,74 @@
 #include "AeroraVehicleFactGroupRegistrar.h"
 #include "AeroraVehicleLog.h"
 #include "AeroraVehicleServices.h"
+#include "AppMessages.h"
+#include "MAVLinkLib.h"
 #include "Vehicle.h"
 
 namespace {
+
+constexpr float kNotSpecified = std::numeric_limits<float>::quiet_NaN();
+constexpr float kPauseMission = 0.0f;
+constexpr float kContinueMission = 1.0f;
+
+/// A smaller change is the altitude slider's rounding or the aircraft's own drift, not a request.
+constexpr double kMinimumAltitudeChangeMeters = 0.5;
+
+class AeroraFirmwarePluginInstanceData : public FirmwarePluginInstanceData
+{
+public:
+    using FirmwarePluginInstanceData::FirmwarePluginInstanceData;
+
+    AeroraAirborneMonitor airborneMonitor;
+};
+
+struct PauseThenChangeAltitude
+{
+    Vehicle* vehicle = nullptr;
+    double altitudeChange = 0.0;
+};
+
+void changeAltitude(Vehicle* vehicle, double altitudeChange)
+{
+    const double targetAltitude = vehicle->altitudeRelative()->rawValue().toDouble() + altitudeChange;
+    if (!std::isfinite(targetAltitude)) {
+        QGC::showAppMessage(AeroraFirmwarePlugin::tr("Unable to change altitude: the aircraft altitude is not known."));
+        return;
+    }
+
+    vehicle->sendMavCommand(vehicle->defaultComponentId(), MAV_CMD_DO_CHANGE_ALTITUDE, true /* showError */,
+                            static_cast<float>(targetAltitude), static_cast<float>(MAV_FRAME_GLOBAL_RELATIVE_ALT));
+}
+
+void pauseResult(void* data, int /*compId*/, const mavlink_command_ack_t& ack,
+                 Vehicle::MavCmdResultFailureCode_t failureCode)
+{
+    const std::unique_ptr<PauseThenChangeAltitude> request(static_cast<PauseThenChangeAltitude*>(data));
+
+    if (ack.result == MAV_RESULT_ACCEPTED) {
+        if (std::abs(request->altitudeChange) >= kMinimumAltitudeChangeMeters) {
+            changeAltitude(request->vehicle, request->altitudeChange);
+        }
+        return;
+    }
+
+    switch (failureCode) {
+        case Vehicle::MavCmdResultCommandResultOnly:
+            QGC::showAppMessage(AeroraFirmwarePlugin::tr("The aircraft refused to pause."));
+            break;
+        case Vehicle::MavCmdResultFailureNoResponseToCommand:
+            QGC::showAppMessage(AeroraFirmwarePlugin::tr("The aircraft did not respond to the pause command."));
+            break;
+        case Vehicle::MavCmdResultFailureDuplicateCommand:
+            QGC::showAppMessage(
+                AeroraFirmwarePlugin::tr("Still waiting for the aircraft to answer the last pause command."));
+            break;
+        case Vehicle::MavCmdResultFailureAuthorizationDenied:
+            QGC::showAppMessage(
+                AeroraFirmwarePlugin::tr("Pause was not sent: you are not authorized to command this aircraft."));
+            break;
+    }
+}
 
 /// Attaches @a service under @a name, deleting it if the registry refuses.
 ///
@@ -100,6 +172,7 @@ void AeroraFirmwarePlugin::initializeVehicle(Vehicle *vehicle)
     }
 
     FirmwarePlugin::initializeVehicle(vehicle);
+    vehicle->setFirmwarePluginInstanceData(new AeroraFirmwarePluginInstanceData);
 
     AeroraVehicleServices *const services = AeroraVehicleServices::attachTo(vehicle);
     if (!services) {
@@ -244,4 +317,129 @@ void AeroraFirmwarePlugin::_installToolIndicatorInvalidation(AeroraVehicleCapabi
 MAV_AUTOPILOT AeroraFirmwarePlugin::_autopilotType() const
 {
     return QGCMAVLink::firmwareClassToAutopilot(AeroraFirmwareClaim::kFirmwareClass);
+}
+
+bool AeroraFirmwarePlugin::isCapable(const Vehicle* vehicle, FirmwareCapabilities capabilities) const
+{
+    if (!vehicle || !vehicle->multiRotor()) {
+        return false;
+    }
+
+    // TakeoffVehicleCapability stays off: it is about plans, and would make every new plan start with a takeoff item.
+    const int available = GuidedModeCapability | PauseVehicleCapability | GuidedTakeoffCapability;
+    return (capabilities & available) == capabilities;
+}
+
+bool AeroraFirmwarePlugin::adjustIncomingMavlinkMessage(Vehicle* vehicle, mavlink_message_t* message)
+{
+    if (!vehicle || !message || (message->compid != vehicle->defaultComponentId())) {
+        return true;
+    }
+
+    // Null while the Vehicle constructor is still running, before initializeVehicle().
+    if (auto* const instanceData =
+            dynamic_cast<AeroraFirmwarePluginInstanceData*>(vehicle->firmwarePluginInstanceData())) {
+        if (const std::optional<bool> airborne = instanceData->airborneMonitor.observe(*message)) {
+            vehicle->_setFlying(*airborne);
+        }
+    }
+
+    return true;
+}
+
+void AeroraFirmwarePlugin::guidedModeTakeoff(Vehicle* vehicle, double takeoffAltRel) const
+{
+    if (!vehicle->armed()) {
+        QGC::showAppMessage(tr("Arm the aircraft before taking off."));
+        return;
+    }
+    if (!std::isfinite(takeoffAltRel) || (takeoffAltRel <= 0.0)) {
+        QGC::showAppMessage(tr("Unable to take off: the takeoff altitude must be above the ground."));
+        return;
+    }
+
+    vehicle->sendMavCommand(vehicle->defaultComponentId(), MAV_CMD_NAV_TAKEOFF, true /* showError */,
+                            0.0f,                                         // pitch
+                            0.0f, 0.0f,                                   // unused
+                            kNotSpecified, kNotSpecified, kNotSpecified,  // yaw, latitude, longitude: keep current
+                            static_cast<float>(takeoffAltRel));
+}
+
+void AeroraFirmwarePlugin::guidedModeLand(Vehicle* vehicle) const
+{
+    vehicle->sendMavCommand(vehicle->defaultComponentId(), MAV_CMD_NAV_LAND, true /* showError */,
+                            0.0f,            // abort altitude: aircraft default
+                            static_cast<float>(PRECISION_LAND_MODE_DISABLED), 0.0f, kNotSpecified, kNotSpecified,
+                            kNotSpecified);  // yaw, latitude, longitude: keep current
+}
+
+void AeroraFirmwarePlugin::guidedModeRTL(Vehicle* vehicle, bool smartRTL) const
+{
+    Q_UNUSED(smartRTL);  // Never offered: supportsSmartRTL() is false.
+
+    vehicle->sendMavCommand(vehicle->defaultComponentId(), MAV_CMD_NAV_RETURN_TO_LAUNCH, true /* showError */);
+}
+
+void AeroraFirmwarePlugin::pauseVehicle(Vehicle* vehicle) const
+{
+    vehicle->sendMavCommand(vehicle->defaultComponentId(), MAV_CMD_DO_PAUSE_CONTINUE, true /* showError */,
+                            kPauseMission);
+}
+
+void AeroraFirmwarePlugin::guidedModeChangeAltitude(Vehicle* vehicle, double altitudeChange, bool pauseVehicle)
+{
+    if (!pauseVehicle) {
+        changeAltitude(vehicle, altitudeChange);
+        return;
+    }
+
+    Vehicle::MavCmdAckHandlerInfo_t handlerInfo = {};
+    handlerInfo.resultHandler = pauseResult;
+    handlerInfo.resultHandlerData = new PauseThenChangeAltitude{vehicle, altitudeChange};
+    vehicle->sendMavCommandWithHandler(&handlerInfo, vehicle->defaultComponentId(), MAV_CMD_DO_PAUSE_CONTINUE,
+                                       kPauseMission);
+}
+
+bool AeroraFirmwarePlugin::guidedModeGotoLocation(Vehicle* vehicle, const QGeoCoordinate& gotoCoord,
+                                                  double forwardFlightLoiterRadius) const
+{
+    Q_UNUSED(forwardFlightLoiterRadius);
+
+    if (!(vehicle->capabilityBits() & MAV_PROTOCOL_CAPABILITY_COMMAND_INT)) {
+        QGC::showAppMessage(tr("Unable to go to location: this aircraft cannot receive a precise position."));
+        return false;
+    }
+
+    const double altitude = vehicle->altitudeRelative()->rawValue().toDouble();
+    if (!std::isfinite(altitude)) {
+        QGC::showAppMessage(tr("Unable to go to location: the aircraft altitude is not known."));
+        return false;
+    }
+
+    vehicle->sendMavCommandInt(
+        vehicle->defaultComponentId(), MAV_CMD_DO_REPOSITION, MAV_FRAME_GLOBAL_RELATIVE_ALT, true /* showError */,
+        -1.0f,  // speed: aircraft default
+        static_cast<float>(MAV_DO_REPOSITION_FLAGS_CHANGE_MODE),
+        0.0f,   // loiter radius: fixed wing only
+        kNotSpecified, gotoCoord.latitude(), gotoCoord.longitude(), static_cast<float>(altitude));
+    return true;
+}
+
+void AeroraFirmwarePlugin::startMission(Vehicle* vehicle) const
+{
+    if (!isCapable(vehicle, GuidedModeCapability)) {
+        FirmwarePlugin::startMission(vehicle);
+        return;
+    }
+    if (!vehicle->armed()) {
+        QGC::showAppMessage(tr("Arm the aircraft before starting the mission."));
+        return;
+    }
+
+    if (vehicle->flying()) {
+        vehicle->sendMavCommand(vehicle->defaultComponentId(), MAV_CMD_DO_PAUSE_CONTINUE, true /* showError */,
+                                kContinueMission);
+    } else {
+        vehicle->sendMavCommand(vehicle->defaultComponentId(), MAV_CMD_MISSION_START, true /* showError */);
+    }
 }

@@ -26,6 +26,7 @@
 #       add_qgc_test(AeroraVehicleSetupTest LABELS Unit)
 #       add_qgc_test(AeroraProfileRegistryTest LABELS Unit)
 #       add_qgc_test(AeroraVehicleLifecycleTest LABELS Integration Vehicle)
+#       add_qgc_test(AeroraFlightCommandTest LABELS Integration Vehicle)
 #   endif()
 #
 # The list(APPEND ...) calls must come before the existing set(CUSTOM_SOURCES ... PARENT_SCOPE),
@@ -80,6 +81,8 @@ set(AERORA_VEHICLE_DIR ${CMAKE_CURRENT_LIST_DIR})
 # ----------------------------------------------------------------------------
 
 set(AERORA_VEHICLE_SOURCES
+    ${AERORA_VEHICLE_DIR}/AeroraAirborneMonitor.cc
+    ${AERORA_VEHICLE_DIR}/AeroraAirborneMonitor.h
     ${AERORA_VEHICLE_DIR}/AeroraAutoPilotPlugin.cc
     ${AERORA_VEHICLE_DIR}/AeroraAutoPilotPlugin.h
     ${AERORA_VEHICLE_DIR}/AeroraFirmwareClaim.h
@@ -174,6 +177,8 @@ cmake_path(NORMAL_PATH AERORA_VEHICLE_TEST_DIR)
 set(AERORA_VEHICLE_TEST_SOURCES
     ${AERORA_VEHICLE_TEST_DIR}/AeroraVehicleMock.cc
     ${AERORA_VEHICLE_TEST_DIR}/AeroraVehicleMock.h
+    ${AERORA_VEHICLE_TEST_DIR}/AeroraFlightCommandTest.cc
+    ${AERORA_VEHICLE_TEST_DIR}/AeroraFlightCommandTest.h
     ${AERORA_VEHICLE_TEST_DIR}/AeroraProfileRegistryTest.cc
     ${AERORA_VEHICLE_TEST_DIR}/AeroraProfileRegistryTest.h
     ${AERORA_VEHICLE_TEST_DIR}/AeroraVehicleIntegrationTest.cc
@@ -197,5 +202,5 @@ set(AERORA_VEHICLE_TEST_INCLUDE_DIRECTORIES ${AERORA_VEHICLE_TEST_DIR} ${CMAKE_S
 # AeroraVehicleLifecycleTest drives a MockLink connection. See the integration snippet at the top
 # of this file for the exact calls.
 set(AERORA_VEHICLE_TEST_NAMES AeroraVehicleIntegrationTest AeroraVehicleSetupTest AeroraProfileRegistryTest
-                              AeroraVehicleLifecycleTest AeroraVehicleStoreTest
+                              AeroraVehicleLifecycleTest AeroraVehicleStoreTest AeroraFlightCommandTest
 )

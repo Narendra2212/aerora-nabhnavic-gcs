@@ -2269,6 +2269,14 @@
         "reason": "a doc-comment example of a message identifier, illustrating what a producer would stamp an observation from. It names no Aerora message, because none is specified"
       },
       {
+        "path": "aerora/src/Vehicle/AeroraAirborneMonitor.cc",
+        "reason": "reads three standard messages to work out whether an aircraft is airborne; authors no identifier"
+      },
+      {
+        "path": "aerora/src/Vehicle/AeroraFirmwarePlugin.cc",
+        "reason": "sends the operator's flight commands with upstream's own command and frame identifiers through the authorized command queue; authors none"
+      },
+      {
         "path": "aerora/src/Vehicle/README.md",
         "reason": "prose recording which upstream command and frame values the module reads, beside the code that reads them. Comments are deliberately not blanked by this rule, so the document is a site like any other"
       },
@@ -2319,6 +2327,14 @@
       {
         "path": "aerora/test/UI/AeroraUiFoundationTest.cc",
         "reason": "an Aerora suite's own fixture, which builds the upstream plan items and commands the production code reads. The instrument proving a prohibition names what it exercises"
+      },
+      {
+        "path": "aerora/test/Vehicle/AeroraFlightCommandTest.cc",
+        "reason": "an Aerora suite's own fixture, which names the standard flight commands it asserts are sent; authors no identifier"
+      },
+      {
+        "path": "aerora/test/Vehicle/AeroraVehicleIntegrationTest.cc",
+        "reason": "an Aerora suite's own fixture, which builds the standard messages the airborne monitor reads; authors no identifier"
       }
     ]
   },
@@ -3548,10 +3564,22 @@
       "reason": "the description DPAPI stores beside a blob so an operator inspecting one can tell what produced it. It carries no secret and is not read back by anything, so it is a label rather than a contract. DG-STO.tamper-evidence settles the backend, not its blob metadata"
     },
     {
+      "symbol": "kAirborneAltitudeMm",
+      "kind": "constant",
+      "gate": "none",
+      "reason": "how far from its home altitude an armed aircraft must be before the station treats it as airborne, used only while the aircraft reports no landed state; a display and action-visibility threshold that no Gate holds"
+    },
+    {
       "symbol": "kCapabilityVocabularyAccepted",
       "kind": "constant",
       "gate": "none",
       "reason": "a declared constant of the overlay's own implementation; the guards among these are recorded in the guard registry and the rest carry no contract"
+    },
+    {
+      "symbol": "kContinueMission",
+      "kind": "constant",
+      "gate": "none",
+      "reason": "a value MAVLink defines for the standard flight commands this file sends, named for readability; the overlay chooses nothing"
     },
     {
       "symbol": "kDefaultComponentId",
@@ -3648,6 +3676,24 @@
       "kind": "constant",
       "gate": "none",
       "reason": "a declared constant of the overlay's own implementation; the guards among these are recorded in the guard registry and the rest carry no contract"
+    },
+    {
+      "symbol": "kMinimumAltitudeChangeMeters",
+      "kind": "constant",
+      "gate": "none",
+      "reason": "the altitude difference below which a pause changes no altitude, so slider rounding is not sent as a request; no Gate holds it"
+    },
+    {
+      "symbol": "kNotSpecified",
+      "kind": "constant",
+      "gate": "none",
+      "reason": "a value MAVLink defines for the standard flight commands this file sends, named for readability; the overlay chooses nothing"
+    },
+    {
+      "symbol": "kPauseMission",
+      "kind": "constant",
+      "gate": "none",
+      "reason": "a value MAVLink defines for the standard flight commands this file sends, named for readability; the overlay chooses nothing"
     },
     {
       "symbol": "kPayloadFreshnessClass",
