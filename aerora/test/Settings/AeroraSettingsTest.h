@@ -31,6 +31,7 @@ private slots:
     void _maxEventLogDiskSizeCarriesTheSignedDefault();
     void _retentionFactsCarryTheUnitsTheCallersConvertFrom();
     void _updateIntervalIsNotSetByDefault();
+    void _missionLimitsAreNotSetByDefault();
     void _theGeneratedPageIsInResources();
     void _theGeneratedPageIsReachableFromThePagesModel();
 };

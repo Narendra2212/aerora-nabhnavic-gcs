@@ -147,6 +147,7 @@ Item {
         AeroraMissionProgressPanel {
             Layout.fillWidth: true
             mission: root._mission
+            missionChecks: AeroraUi.missionChecks
         }
 
         // SCR-LIV-07. Reads the vehicle's own link manager rather than an Aerora service, because

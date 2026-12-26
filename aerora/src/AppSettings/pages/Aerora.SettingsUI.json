@@ -42,6 +42,27 @@
                     "setting": "aeroraSettings.systemUpdateInterval"
                 }
             ]
+        },
+        {
+            "heading": "Mission limits",
+            "keywords": [
+                "aerora",
+                "mission",
+                "limit",
+                "height",
+                "altitude",
+                "distance",
+                "range",
+                "home"
+            ],
+            "controls": [
+                {
+                    "setting": "aeroraSettings.maxMissionHeight"
+                },
+                {
+                    "setting": "aeroraSettings.maxMissionDistance"
+                }
+            ]
         }
     ]
 }

@@ -47,6 +47,15 @@ AeroraMissionCheck AeroraMissionCheck::notPerformed(CheckId id, Unavailable reas
     return check;
 }
 
+AeroraMissionCheck AeroraMissionCheck::withMeasurement(int sequenceNumber, double meters) const
+{
+    AeroraMissionCheck check = *this;
+    check._measuredItem = sequenceNumber;
+    check._measuredMeters = meters;
+
+    return check;
+}
+
 QString AeroraMissionCheck::checkIdToString(CheckId id)
 {
     switch (id) {
@@ -68,6 +77,10 @@ QString AeroraMissionCheck::checkIdToString(CheckId id)
         return QStringLiteral("vehicleCapabilityAgreement");
     case GeometryLimits:
         return QStringLiteral("geometryLimits");
+    case MaximumHeight:
+        return QStringLiteral("maximumHeight");
+    case MaximumDistance:
+        return QStringLiteral("maximumDistance");
     }
 
     return QStringLiteral("unknown");
@@ -106,6 +119,10 @@ QString AeroraMissionCheck::unavailableToString(Unavailable reason)
         return QStringLiteral("noApprovedOperatingLimits");
     case NoResumeIndexSupplied:
         return QStringLiteral("noResumeIndexSupplied");
+    case NoHomePosition:
+        return QStringLiteral("noHomePosition");
+    case PositionNotComparable:
+        return QStringLiteral("positionNotComparable");
     }
 
     return QStringLiteral("unknown");

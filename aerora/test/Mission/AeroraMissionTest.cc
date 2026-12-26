@@ -3,9 +3,12 @@
 #include <limits>
 
 #include <QtCore/QRegularExpression>
+#include <QtPositioning/QGeoCoordinate>
+#include <QtTest/QSignalSpy>
 #include <QtTest/QTest>
 
 #include "AeroraCorePlugin.h"
+#include "AeroraMissionChecks.h"
 #include "AeroraMissionIndex.h"
 #include "AeroraMissionMock.h"
 #include "AeroraMissionObserver.h"
@@ -806,7 +809,7 @@ void AeroraMissionTest::_validationNamesEveryCheckWhetherOrNotItRan()
     //
     // The other validation tests index report.checks() by enum value, which this assertion is
     // what makes safe.
-    QCOMPARE(report.checkCount(), int(AeroraMissionCheck::GeometryLimits) + 1);
+    QCOMPARE(report.checkCount(), int(AeroraMissionCheck::MaximumDistance) + 1);
     for (int i = 0; i < report.checkCount(); i++) {
         QCOMPARE(int(report.checks().at(i).id()), i);
     }
@@ -849,13 +852,19 @@ void AeroraMissionTest::_validationPassesWithGapsOnACleanMission()
     QCOMPARE(checks.at(int(AeroraMissionCheck::GeometryLimits)).unavailableReason(),
              AeroraMissionCheck::NoApprovedOperatingLimits);
 
+    // The two limits are the operator's, and none is set.
+    QCOMPARE(checks.at(int(AeroraMissionCheck::MaximumHeight)).unavailableReason(),
+             AeroraMissionCheck::NoApprovedOperatingLimits);
+    QCOMPARE(checks.at(int(AeroraMissionCheck::MaximumDistance)).unavailableReason(),
+             AeroraMissionCheck::NoApprovedOperatingLimits);
+
     // The headline assertion: a structurally sound mission is **not** reported as Passed, because
-    // four checks could not run. Collapsing this into a clean result is the defect.
+    // six checks could not run. Collapsing this into a clean result is the defect.
     QCOMPARE(report.verdict(), AeroraMissionValidationReport::PassedWithGaps);
     QVERIFY(!report.isFullyChecked());
     QVERIFY(!report.hasFailure());
     QCOMPARE(report.passedCount(), 5);
-    QCOMPARE(report.notPerformedCount(), 4);
+    QCOMPARE(report.notPerformedCount(), 6);
 
     // And supplying every input the validator accepts does not make the geometry check run: no
     // operating limit is approved, and none is invented. This is the ratchet against a future
@@ -1107,6 +1116,198 @@ void AeroraMissionTest::_validationConsumesASnapshotBuiltFromRealMissionItems()
     const AeroraMissionValidationReport jumpReport = AeroraMissionValidator::validate(withJump);
     QVERIFY(jumpReport.checks().at(int(AeroraMissionCheck::ResumeCompatibility)).isFailed());
     QCOMPARE(jumpReport.verdict(), AeroraMissionValidationReport::Failed);
+}
+
+namespace {
+
+const QGeoCoordinate kHome(12.9716, 77.5946, 900.0);
+
+AeroraMissionItemFingerprint flightItem(int sequenceNumber, MAV_CMD command, MAV_FRAME frame, double metersNorth,
+                                        double altitude)
+{
+    const QGeoCoordinate position = kHome.atDistanceAndAzimuth(metersNorth, 0.0);
+
+    AeroraMissionItemFingerprint item;
+    item.sequenceNumber = sequenceNumber;
+    item.command = command;
+    item.frame = frame;
+    item.param5 = position.latitude();
+    item.param6 = position.longitude();
+    item.param7 = altitude;
+
+    return item;
+}
+
+AeroraMissionSnapshot missionOf(AeroraMissionSnapshot::Origin origin, const QList<AeroraMissionItemFingerprint>& items)
+{
+    AeroraMissionSnapshot mission = AeroraMissionSnapshot::empty(origin);
+    for (const AeroraMissionItemFingerprint& item : items) {
+        mission.append(item);
+    }
+
+    return mission;
+}
+
+}  // namespace
+
+void AeroraMissionTest::_limitsAreMeasuredFromHome_data()
+{
+    using Check = AeroraMissionCheck;
+
+    QTest::addColumn<AeroraMissionItemFingerprint>("item");
+    QTest::addColumn<int>("heightOutcome");
+    QTest::addColumn<int>("distanceOutcome");
+
+    const MAV_CMD waypoint = MAV_CMD_NAV_WAYPOINT;
+    const MAV_FRAME aboveHome = MAV_FRAME_GLOBAL_RELATIVE_ALT;
+
+    // The limits are 50 m up and 200 m out.
+    QTest::newRow("inside both") << flightItem(0, waypoint, aboveHome, 150, 40) << int(Check::Passed)
+                                 << int(Check::Passed);
+    QTest::newRow("exactly at the height limit")
+        << flightItem(0, waypoint, aboveHome, 150, 50) << int(Check::Passed) << int(Check::Passed);
+    QTest::newRow("too high") << flightItem(0, waypoint, aboveHome, 150, 51) << int(Check::Failed)
+                              << int(Check::Passed);
+    QTest::newRow("too far") << flightItem(0, waypoint, aboveHome, 210, 40) << int(Check::Passed) << int(Check::Failed);
+
+    // Home is 900 m above sea level.
+    QTest::newRow("sea level height inside")
+        << flightItem(0, waypoint, MAV_FRAME_GLOBAL, 150, 940) << int(Check::Passed) << int(Check::Passed);
+    QTest::newRow("sea level height too high")
+        << flightItem(0, waypoint, MAV_FRAME_GLOBAL_INT, 150, 951) << int(Check::Failed) << int(Check::Passed);
+
+    QTest::newRow("height above the ground below") << flightItem(0, waypoint, MAV_FRAME_GLOBAL_TERRAIN_ALT, 150, 40)
+                                                   << int(Check::NotPerformed) << int(Check::Passed);
+
+    // Pointing the camera somewhere is not flying there.
+    QTest::newRow("region of interest") << flightItem(0, MAV_CMD_DO_SET_ROI_LOCATION, aboveHome, 5000, 500)
+                                        << int(Check::NotPerformed) << int(Check::NotPerformed);
+
+    AeroraMissionItemFingerprint takeoffHere = flightItem(0, MAV_CMD_NAV_TAKEOFF, aboveHome, 0, 40);
+    takeoffHere.param5 = 0.0;
+    takeoffHere.param6 = 0.0;
+    QTest::newRow("takeoff without a position") << takeoffHere << int(Check::Passed) << int(Check::NotPerformed);
+
+    AeroraMissionItemFingerprint waypointAtZero = takeoffHere;
+    waypointAtZero.command = waypoint;
+    QTest::newRow("waypoint at zero") << waypointAtZero << int(Check::Passed) << int(Check::Failed);
+}
+
+void AeroraMissionTest::_limitsAreMeasuredFromHome()
+{
+    QFETCH(AeroraMissionItemFingerprint, item);
+    QFETCH(int, heightOutcome);
+    QFETCH(int, distanceOutcome);
+
+    AeroraMissionValidator::Inputs inputs;
+    inputs.mission = missionOf(AeroraMissionSnapshot::VehicleStore, {item});
+    inputs.home = kHome;
+    inputs.maximumHeightMeters = 50;
+    inputs.maximumDistanceMeters = 200;
+
+    const AeroraMissionValidationReport report = AeroraMissionValidator::validate(inputs);
+    QCOMPARE(int(report.checks().at(int(AeroraMissionCheck::MaximumHeight)).outcome()), heightOutcome);
+    QCOMPARE(int(report.checks().at(int(AeroraMissionCheck::MaximumDistance)).outcome()), distanceOutcome);
+}
+
+void AeroraMissionTest::_aLimitNeverPassesOnAnItemItCouldNotMeasure()
+{
+    const auto height = [](const AeroraMissionValidator::Inputs& inputs) {
+        return AeroraMissionValidator::validate(inputs).checks().at(int(AeroraMissionCheck::MaximumHeight));
+    };
+    const auto distance = [](const AeroraMissionValidator::Inputs& inputs) {
+        return AeroraMissionValidator::validate(inputs).checks().at(int(AeroraMissionCheck::MaximumDistance));
+    };
+
+    const AeroraMissionItemFingerprint low =
+        flightItem(0, MAV_CMD_NAV_WAYPOINT, MAV_FRAME_GLOBAL_RELATIVE_ALT, 100, 20);
+    const AeroraMissionItemFingerprint overTerrain =
+        flightItem(1, MAV_CMD_NAV_WAYPOINT, MAV_FRAME_GLOBAL_TERRAIN_ALT, 100, 20);
+    const AeroraMissionItemFingerprint high =
+        flightItem(2, MAV_CMD_NAV_WAYPOINT, MAV_FRAME_GLOBAL_RELATIVE_ALT, 100, 80);
+
+    AeroraMissionValidator::Inputs inputs;
+    inputs.home = kHome;
+    inputs.maximumHeightMeters = 50;
+    inputs.maximumDistanceMeters = 200;
+
+    inputs.mission = missionOf(AeroraMissionSnapshot::VehicleStore, {low, overTerrain});
+    QCOMPARE(height(inputs).unavailableReason(), AeroraMissionCheck::PositionNotComparable);
+
+    // An item found over the limit still counts.
+    inputs.mission = missionOf(AeroraMissionSnapshot::VehicleStore, {low, overTerrain, high});
+    QVERIFY(height(inputs).isFailed());
+    QCOMPARE(height(inputs).measuredItem(), 2);
+    QCOMPARE(height(inputs).measuredMeters(), 80.0);
+
+    inputs.mission = missionOf(AeroraMissionSnapshot::VehicleStore, {low});
+    inputs.home = QGeoCoordinate();
+    QVERIFY(height(inputs).isPassed());
+    QCOMPARE(distance(inputs).unavailableReason(), AeroraMissionCheck::NoHomePosition);
+
+    // A plan's first item is home, so a plan holding nothing else has nothing to measure.
+    inputs.home = kHome;
+    inputs.mission = missionOf(AeroraMissionSnapshot::GcsPlan, {high});
+    QCOMPARE(height(inputs).unavailableReason(), AeroraMissionCheck::NoApplicableItems);
+}
+
+void AeroraMissionTest::_missionChecksFollowTheLimitsAndTheMission()
+{
+    AeroraMissionObserver observer;
+    AeroraMissionChecks checks(&observer, false /* firmwareTakesHomeItem */);
+    QSignalSpy overLimitSpy(&checks, &AeroraMissionChecks::vehicleMissionOverLimit);
+
+    const auto vehicleHeight = [&checks]() {
+        return checks.vehicleReport().checks().at(int(AeroraMissionCheck::MaximumHeight));
+    };
+    const auto planDistance = [&checks]() {
+        return checks.planReport().checks().at(int(AeroraMissionCheck::MaximumDistance));
+    };
+
+    checks.setVehicleHome(kHome);
+    observer.reportDownloadComplete(
+        missionOf(AeroraMissionSnapshot::VehicleStore,
+                  {flightItem(0, MAV_CMD_NAV_WAYPOINT, MAV_FRAME_GLOBAL_RELATIVE_ALT, 100, 20),
+                   flightItem(1, MAV_CMD_NAV_WAYPOINT, MAV_FRAME_GLOBAL_RELATIVE_ALT, 100, 80)}));
+    QCOMPARE(vehicleHeight().unavailableReason(), AeroraMissionCheck::NoApprovedOperatingLimits);
+    QCOMPARE(checks.vehicleLimits().count(), 2);
+    QCOMPARE(overLimitSpy.count(), 0);
+
+    checks.setMaximumHeight(50);
+    QVERIFY(vehicleHeight().isFailed());
+    QCOMPARE(overLimitSpy.count(), 1);
+
+    // The aircraft counts from its first item, the plan from home, so the aircraft's item 1 is plan item 2.
+    const QVariantMap entry = checks.vehicleLimits().constFirst().toMap();
+    QVERIFY(entry.value(QStringLiteral("problem")).toBool());
+    QVERIFY(entry.value(QStringLiteral("status")).toString().contains(QStringLiteral("item 2")));
+
+    // Still over, so not announced again until the mission changes.
+    checks.setMaximumHeight(60);
+    checks.setVehicleHome(kHome.atDistanceAndAzimuth(1, 90));
+    QCOMPARE(overLimitSpy.count(), 1);
+    checks.setMaximumHeight(100);
+    QVERIFY(vehicleHeight().isPassed());
+    checks.setMaximumHeight(60);
+    QCOMPARE(overLimitSpy.count(), 2);
+
+    // The plan is measured from its own first item, and is not announced.
+    AeroraMissionItemFingerprint planHome = flightItem(0, MAV_CMD_NAV_WAYPOINT, MAV_FRAME_GLOBAL, 5000, 900);
+    checks.setMaximumDistance(200);
+    observer.reportGcsPlan(
+        missionOf(AeroraMissionSnapshot::GcsPlan,
+                  {planHome, flightItem(1, MAV_CMD_NAV_WAYPOINT, MAV_FRAME_GLOBAL_RELATIVE_ALT, 5100, 20)}));
+    QVERIFY(planDistance().isPassed());
+    observer.reportGcsPlan(
+        missionOf(AeroraMissionSnapshot::GcsPlan,
+                  {planHome, flightItem(1, MAV_CMD_NAV_WAYPOINT, MAV_FRAME_GLOBAL_RELATIVE_ALT, 5300, 20)}));
+    QVERIFY(planDistance().isFailed());
+    QCOMPARE(planDistance().measuredItem(), 1);
+    QCOMPARE(overLimitSpy.count(), 2);
+
+    // A failed upload leaves no known mission, so nothing is claimed about it.
+    observer.reportUploadComplete(true /* error */, AeroraMissionSnapshot());
+    QCOMPARE(vehicleHeight().unavailableReason(), AeroraMissionCheck::MissionNotCaptured);
 }
 
 UT_REGISTER_TEST(AeroraMissionTest, TestLabel::Unit, TestLabel::MissionManager)

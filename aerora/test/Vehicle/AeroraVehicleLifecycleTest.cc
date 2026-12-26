@@ -11,6 +11,7 @@
 #include "AeroraFirmwarePlugin.h"
 #include "AeroraFreshness.h"
 #include "AeroraMissionBridge.h"
+#include "AeroraMissionChecks.h"
 #include "AeroraMissionObserver.h"
 #include "AeroraPayloadModel.h"
 #include "AeroraPowerModel.h"
@@ -131,6 +132,9 @@ void AeroraVehicleLifecycleTest::_domainServicesAttachToADiscoveredVehicle()
     QVERIFY(missionObserver);
     QCOMPARE(services->service(QString::fromUtf8(AeroraMissionObserver::kServiceName)),
              static_cast<QObject *>(missionObserver));
+
+    QVERIFY(
+        qobject_cast<AeroraMissionChecks*>(services->service(QString::fromUtf8(AeroraMissionChecks::kServiceName))));
 
     // The bridge requires a MissionManager, which _commonInit() builds before initializeVehicle()
     // runs. That ordering is what makes mission attachment possible from this seam at all.

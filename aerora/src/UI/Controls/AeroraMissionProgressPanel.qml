@@ -30,6 +30,9 @@ QGCGroupBox {
     /// no vehicle, a vehicle that is not an Aerora composition, or the observer not attached.
     property var mission: null
 
+    /// The active vehicle's `AeroraMissionChecks`, or null.
+    property var missionChecks: null
+
     title: qsTr("Aerora mission")
 
     /// Positive match only, the rule every Aerora enum comparison follows. If the enumerator
@@ -95,6 +98,20 @@ QGCGroupBox {
             label: qsTr("Transfer")
             valueText: root._transferInProgress ? qsTr("In progress") : qsTr("Idle")
             caution: root._transferInProgress
+        }
+
+        Repeater {
+            model: root.missionChecks ? root.missionChecks.vehicleLimits : []
+
+            AeroraOverlayValueRow {
+                required property var modelData
+
+                Layout.fillWidth: true
+                label: modelData.label
+                valueText: modelData.status
+                unknown: !modelData.checked
+                caution: modelData.problem
+            }
         }
 
         QGCLabel {

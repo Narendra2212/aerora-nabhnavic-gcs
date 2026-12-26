@@ -1,6 +1,7 @@
 #include "AeroraMissionValidator.h"
 
 #include <cmath>
+#include <optional>
 
 #include <QtCore/QStringLiteral>
 
@@ -13,8 +14,8 @@ namespace {
 ///
 /// These are the definition of the coordinate system, not an operating limit: a latitude outside
 /// +/-90 is not a mission anyone could fly at any site, under any product policy. Nothing in this
-/// file carries a threshold that a product decision could legitimately change - that distinction
-/// is what keeps `GeometryLimits` honestly `NotPerformed` rather than quietly implemented here.
+/// file carries a threshold that a product decision could legitimately change - operating limits
+/// come from the caller, or the check that needs one stays `NotPerformed`.
 constexpr double kLatitudeLimitDeg = 90.0;
 constexpr double kLongitudeLimitDeg = 180.0;
 
@@ -23,6 +24,123 @@ QString itemDetail(const AeroraMissionItemFingerprint &item)
 {
     return QStringLiteral("index=%1 command=%2").arg(item.sequenceNumber).arg(static_cast<int>(item.command));
 }
+
+/// Whether the aircraft flies to this item, as opposed to pointing at it or changing a setting.
+bool isFlownTo(const AeroraMissionItemFingerprint& item)
+{
+    return (item.command < MAV_CMD_NAV_LAST) && (item.command != MAV_CMD_NAV_ROI) && (item.frame != MAV_FRAME_MISSION);
+}
+
+/// The items the aircraft flies to. A plan's first item is its home, which is where the limits are measured from.
+QList<AeroraMissionItemFingerprint> flownItems(const AeroraMissionSnapshot& mission)
+{
+    QList<AeroraMissionItemFingerprint> flown;
+    for (qsizetype i = (mission.origin() == AeroraMissionSnapshot::GcsPlan) ? 1 : 0; i < mission.items().count(); i++) {
+        const AeroraMissionItemFingerprint& item = mission.items().at(i);
+        if (isFlownTo(item)) {
+            flown.append(item);
+        }
+    }
+
+    return flown;
+}
+
+/// Whether the item takes off or lands where the aircraft already is, which a zero position means here.
+bool isInPlace(const AeroraMissionItemFingerprint& item)
+{
+    switch (item.command) {
+        case MAV_CMD_NAV_TAKEOFF:
+        case MAV_CMD_NAV_VTOL_TAKEOFF:
+        case MAV_CMD_NAV_LAND:
+        case MAV_CMD_NAV_VTOL_LAND:
+            return (std::isnan(item.param5) || std::isnan(item.param6)) ||
+                   ((item.param5 == 0.0) && (item.param6 == 0.0));
+        default:
+            return false;
+    }
+}
+
+/// @return Height above home, or nullopt when the item's frame does not allow one to be worked out.
+std::optional<double> heightAboveHome(const AeroraMissionItemFingerprint& item, const QGeoCoordinate& home)
+{
+    double height = qQNaN();
+
+    switch (item.frame) {
+        case MAV_FRAME_GLOBAL_RELATIVE_ALT:
+        case MAV_FRAME_GLOBAL_RELATIVE_ALT_INT:
+            height = item.param7;
+            break;
+        case MAV_FRAME_GLOBAL:
+        case MAV_FRAME_GLOBAL_INT:
+            height = item.param7 - home.altitude();
+            break;
+        default:
+            break;
+    }
+
+    return std::isfinite(height) ? std::make_optional(height) : std::nullopt;
+}
+
+/// @return Distance over the ground from home, or nullopt when the item holds no global position.
+std::optional<double> distanceFromHome(const AeroraMissionItemFingerprint& item, const QGeoCoordinate& home)
+{
+    switch (item.frame) {
+        case MAV_FRAME_GLOBAL:
+        case MAV_FRAME_GLOBAL_INT:
+        case MAV_FRAME_GLOBAL_RELATIVE_ALT:
+        case MAV_FRAME_GLOBAL_RELATIVE_ALT_INT:
+        case MAV_FRAME_GLOBAL_TERRAIN_ALT:
+        case MAV_FRAME_GLOBAL_TERRAIN_ALT_INT:
+            break;
+        default:
+            return std::nullopt;
+    }
+
+    const QGeoCoordinate position(item.param5, item.param6);
+    return position.isValid() ? std::make_optional(home.distanceTo(position)) : std::nullopt;
+}
+
+/// The furthest-out item of a mission, and whether any item could not be measured.
+class FurthestItem
+{
+public:
+    void add(const AeroraMissionItemFingerprint& item, const std::optional<double>& meters)
+    {
+        if (!meters) {
+            _unmeasured = true;
+        } else if (!_furthest || (*meters > *_furthest)) {
+            _furthest = meters;
+            _item = item;
+        }
+    }
+
+    /// An item over the limit is a failure whatever else could not be measured. A pass needs every item measured.
+    [[nodiscard]] AeroraMissionCheck judge(AeroraMissionCheck::CheckId id, double limitMeters) const
+    {
+        if (_furthest && (*_furthest > limitMeters)) {
+            return AeroraMissionCheck::failed(
+                       id,
+                       QStringLiteral("%1 meters=%2 limit=%3").arg(itemDetail(_item)).arg(*_furthest).arg(limitMeters))
+                .withMeasurement(_item.sequenceNumber, *_furthest);
+        }
+
+        if (_unmeasured) {
+            return AeroraMissionCheck::notPerformed(id, AeroraMissionCheck::PositionNotComparable);
+        }
+
+        if (!_furthest) {
+            return AeroraMissionCheck::notPerformed(id, AeroraMissionCheck::NoApplicableItems);
+        }
+
+        return AeroraMissionCheck::passed(id, QStringLiteral("meters=%1 limit=%2").arg(*_furthest).arg(limitMeters))
+            .withMeasurement(_item.sequenceNumber, *_furthest);
+    }
+
+private:
+    AeroraMissionItemFingerprint _item;
+    std::optional<double> _furthest;
+    bool _unmeasured = false;
+};
 
 } // namespace
 
@@ -261,12 +379,59 @@ AeroraMissionCheck AeroraMissionValidator::_checkGeometryLimits(const Inputs &in
 {
     Q_UNUSED(inputs)
 
-    // Always NotPerformed, and deliberately unconditional. Spacing, altitude, geofence and
-    // turn-radius limits are product and airframe decisions; there is no input that could make
+    // Always NotPerformed, and deliberately unconditional. Spacing and turn-radius
+    // limits are product and airframe decisions; there is no input that could make
     // this check run today, and inventing one number would produce confident verdicts from
     // nothing. P7-SAFE-003.
     return AeroraMissionCheck::notPerformed(AeroraMissionCheck::GeometryLimits,
                                             AeroraMissionCheck::NoApprovedOperatingLimits);
+}
+
+AeroraMissionCheck AeroraMissionValidator::_checkMaximumHeight(const Inputs& inputs)
+{
+    if (!(inputs.maximumHeightMeters > 0.0)) {
+        return AeroraMissionCheck::notPerformed(AeroraMissionCheck::MaximumHeight,
+                                                AeroraMissionCheck::NoApprovedOperatingLimits);
+    }
+
+    const AeroraMissionCheck::Unavailable availability = _perItemAvailability(inputs);
+    if (availability != AeroraMissionCheck::NothingMissing) {
+        return AeroraMissionCheck::notPerformed(AeroraMissionCheck::MaximumHeight, availability);
+    }
+
+    FurthestItem highest;
+    for (const AeroraMissionItemFingerprint& item : flownItems(inputs.mission)) {
+        highest.add(item, heightAboveHome(item, inputs.home));
+    }
+
+    return highest.judge(AeroraMissionCheck::MaximumHeight, inputs.maximumHeightMeters);
+}
+
+AeroraMissionCheck AeroraMissionValidator::_checkMaximumDistance(const Inputs& inputs)
+{
+    if (!(inputs.maximumDistanceMeters > 0.0)) {
+        return AeroraMissionCheck::notPerformed(AeroraMissionCheck::MaximumDistance,
+                                                AeroraMissionCheck::NoApprovedOperatingLimits);
+    }
+
+    const AeroraMissionCheck::Unavailable availability = _perItemAvailability(inputs);
+    if (availability != AeroraMissionCheck::NothingMissing) {
+        return AeroraMissionCheck::notPerformed(AeroraMissionCheck::MaximumDistance, availability);
+    }
+
+    if (!inputs.home.isValid()) {
+        return AeroraMissionCheck::notPerformed(AeroraMissionCheck::MaximumDistance,
+                                                AeroraMissionCheck::NoHomePosition);
+    }
+
+    FurthestItem furthest;
+    for (const AeroraMissionItemFingerprint& item : flownItems(inputs.mission)) {
+        if (!isInPlace(item)) {
+            furthest.add(item, distanceFromHome(item, inputs.home));
+        }
+    }
+
+    return furthest.judge(AeroraMissionCheck::MaximumDistance, inputs.maximumDistanceMeters);
 }
 
 AeroraMissionValidationReport AeroraMissionValidator::validate(const Inputs &inputs)
@@ -284,6 +449,8 @@ AeroraMissionValidationReport AeroraMissionValidator::validate(const Inputs &inp
     report.append(_checkMissionCommandSupport(inputs));
     report.append(_checkVehicleCapabilityAgreement(inputs));
     report.append(_checkGeometryLimits(inputs));
+    report.append(_checkMaximumHeight(inputs));
+    report.append(_checkMaximumDistance(inputs));
 
     qCDebug(AeroraMissionLog) << "mission validation complete"
                               << "verdict:" << AeroraMissionValidationReport::verdictToString(report.verdict())

@@ -577,9 +577,8 @@ void AeroraUiFoundationTest::_uiContextDoesNotExposeTheVehicleOrTheServiceMap()
 
     // The surface that is intended, asserted positively so a property being dropped is a failure
     // rather than a silent loss of a binding.
-    for (const char *expected :
-         {"available", "identity", "capabilities", "payload", "power", "mission",
-          "classification", "productProfileId"}) {
+    for (const char* expected : {"available", "identity", "capabilities", "payload", "power", "mission",
+                                 "missionChecks", "classification", "productProfileId"}) {
         QVERIFY2(meta->indexOfProperty(expected) != -1, expected);
     }
 }

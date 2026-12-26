@@ -30,6 +30,11 @@
 /// values. The accepted `DG-FRS` record calls a value old after ten of them and forbids compiling the
 /// interval in, so the default is 0: not set, and no value is ever judged old.
 ///
+/// \section limits Mission limits
+///
+/// `maxMissionHeight` and `maxMissionDistance` are the operator's own limits, in meters from home. The default is
+/// 0: not set, and no mission is judged against them.
+///
 /// \section audit What this does not govern
 ///
 /// Audit records. `D-DAT-02` settles that an audit record may never be deleted, by an operator or
@@ -49,4 +54,6 @@ public:
     DEFINE_SETTINGFACT(eventRetentionDays)
     DEFINE_SETTINGFACT(maxEventLogDiskSize)
     DEFINE_SETTINGFACT(systemUpdateInterval)
+    DEFINE_SETTINGFACT(maxMissionHeight)
+    DEFINE_SETTINGFACT(maxMissionDistance)
 };

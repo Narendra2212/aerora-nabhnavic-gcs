@@ -26,7 +26,7 @@ Full design records, evidence and handoffs:
 | `Controls/AeroraValueDisplay.qml` | One `AeroraStateValue`: Fact value, units, class label, age |
 | `Controls/AeroraSelfReportRow.qml` | One self-report line. Carries three outcomes, so "not checked" cannot render as a finding |
 | `Controls/AeroraOverlayValueRow.qml` | One compact label/value line for a Fly View panel. Keeps "unknown" a distinct state from a value, and outranking a caution |
-| `Controls/AeroraMissionProgressPanel.qml` | The in-flight mission readout. Readings only; the basis for each lives on the `SCR-LIV-06` Analyze page |
+| `Controls/AeroraMissionProgressPanel.qml` | The in-flight mission readout, with the height and distance limit results. Readings only; the basis for each lives on the `SCR-LIV-06` Analyze page |
 | `Overrides/FlyViewCustomLayer.qml` | `SCR-LIV-01`. The Live Operations overlay, mirrored under the `/Aerora` override prefix. **Inert until its stock path is declared** in `AeroraQmlOverrides::overrideEntries()` |
 | `Indicators/AeroraEnforcementIndicator.qml` | `SCR-SHL-03`. The toolbar strip that says command authorization is not enforced |
 | `Screens/AeroraOperationsHub.qml` | `SCR-SHL-01`. The overlay's honest self-report: services attached, enforcement state, audit posture |

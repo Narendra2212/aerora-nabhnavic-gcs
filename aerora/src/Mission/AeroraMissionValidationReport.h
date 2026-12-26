@@ -57,8 +57,12 @@ public:
         MissionCommandSupport,
         /// The mission's commands agree with the capabilities the vehicle has reported.
         VehicleCapabilityAgreement,
-        /// Mission geometry against approved operating limits.
+        /// Spacing and turn radius against approved operating limits. None exists.
         GeometryLimits,
+        /// No item is higher above home than the operator's limit.
+        MaximumHeight,
+        /// No item is further from home, measured over the ground, than the operator's limit.
+        MaximumDistance,
     };
     Q_ENUM(CheckId)
 
@@ -92,12 +96,17 @@ public:
         NoDeclaredMissionCommandSet,
         /// No capability has been reported for the vehicle. `Q3-009`.
         NoReportedCapability,
-        /// No operating limit has been approved. Spacing, altitude, geofence and turn-radius
-        /// limits are product decisions; a check against an invented number would be worse than
-        /// no check, because it would produce confident verdicts from nothing.
+        /// No operating limit has been approved, or the operator has not set one. Limits are never
+        /// invented; a check against a guessed number would be worse than no check, because it
+        /// would produce confident verdicts from nothing.
         NoApprovedOperatingLimits,
         /// The caller supplied no resume index, so there is no resume point to analyse.
         NoResumeIndexSupplied,
+        /// Home is not known, so nothing can be measured from it.
+        NoHomePosition,
+        /// An item's height or place is given in a way that can't be measured from home, such as
+        /// a height above the ground below it.
+        PositionNotComparable,
     };
     Q_ENUM(Unavailable)
 
@@ -111,6 +120,14 @@ public:
 
     [[nodiscard]] CheckId id() const { return _id; }
     [[nodiscard]] Outcome outcome() const { return _outcome; }
+
+    /// Records the item a limit check found furthest out, and how far out it is.
+    [[nodiscard]] AeroraMissionCheck withMeasurement(int sequenceNumber, double meters) const;
+
+    /// @return Sequence number of the item withMeasurement() recorded, or -1.
+    [[nodiscard]] int measuredItem() const { return _measuredItem; }
+
+    [[nodiscard]] double measuredMeters() const { return _measuredMeters; }
 
     /// @return Why the check did not run, or Unavailable::NothingMissing when it did.
     [[nodiscard]] Unavailable unavailableReason() const { return _unavailableReason; }
@@ -132,6 +149,8 @@ private:
     Outcome _outcome = NotPerformed;
     Unavailable _unavailableReason = MissionNotCaptured;
     QString _detail;
+    int _measuredItem = -1;
+    double _measuredMeters = 0.0;
 };
 
 Q_DECLARE_METATYPE(AeroraMissionCheck)

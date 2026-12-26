@@ -93,6 +93,7 @@ AnalyzePage {
     allowPopout: true
 
     readonly property var _mission: AeroraUi.mission
+    readonly property var _missionChecks: AeroraUi.missionChecks
 
     /// Truthy test rather than a null comparison, so an unresolved property reads as unattached
     /// instead of attached.
@@ -415,6 +416,57 @@ AnalyzePage {
                                 + "NotCompared and Differs both read as not verified and cannot be told apart "
                                 + "here. Nothing in this build calls verify() and the plan side is never "
                                 + "captured, so NotCompared is the state in every session.")
+                }
+
+                // ------------------------------------------------------------ Mission checks
+
+                QGCLabel {
+                    text: qsTr("Checks on the mission on board")
+                    font.bold: true
+                }
+
+                Repeater {
+                    model: root._missionChecks ? root._missionChecks.vehicleChecks : []
+
+                    AeroraSelfReportRow {
+                        required property var modelData
+
+                        Layout.fillWidth: true
+                        label: modelData.label
+                        statusText: modelData.status
+                        warning: modelData.problem
+                        basis: qsTr("Measured from the home position the aircraft reports.")
+                    }
+                }
+
+                QGCLabel {
+                    text: qsTr("Checks on the plan")
+                    font.bold: true
+                }
+
+                Repeater {
+                    model: root._missionChecks ? root._missionChecks.planChecks : []
+
+                    AeroraSelfReportRow {
+                        required property var modelData
+
+                        Layout.fillWidth: true
+                        label: modelData.label
+                        statusText: modelData.status
+                        warning: modelData.problem
+                        basis: qsTr("Measured from the plan's own launch position.")
+                    }
+                }
+
+                QGCLabel {
+                    Layout.fillWidth: true
+                    text: root._missionChecks
+                          ? qsTr("The height and distance limits are in Application Settings, under Aerora. The checks "
+                                 + "report a problem but never block a mission.")
+                          : qsTr("Connect an aircraft to check a mission.")
+                    color: qgcPal.colorGrey
+                    font.pointSize: ScreenTools.smallFontPointSize
+                    wrapMode: Text.WordWrap
                 }
 
                 // ------------------------------------------------------------ Scope of this screen

@@ -15,10 +15,12 @@
 #include <QtTest/QTest>
 
 #include "AeroraMissionBridge.h"
+#include "AeroraMissionChecks.h"
 #include "AeroraMissionIndex.h"
 #include "AeroraMissionObserver.h"
 #include "AeroraMissionSnapshot.h"
 #include "AeroraPlanBridge.h"
+#include "AeroraVehicleServices.h"
 #include "MissionController.h"
 #include "PlanMasterController.h"
 #include "QGCCorePlugin.h"
@@ -198,6 +200,19 @@ void AeroraMissionProgressUITest::_livePlanAndSelectionReachTheObserverAndThePag
     const AeroraMissionSnapshot plan = observer->gcsPlan();
     QCOMPARE(plan.origin(), AeroraMissionSnapshot::GcsPlan);
     QVERIFY2(plan.itemCount() > 0, "a plan holding a waypoint must flatten to at least one wire item");
+
+    // The same plan through the mission checks. The waypoint is well above one meter.
+    AeroraVehicleServices* const services = AeroraVehicleServices::forVehicle(vehicle());
+    QVERIFY(services);
+    auto* const checks =
+        qobject_cast<AeroraMissionChecks*>(services->service(QString::fromUtf8(AeroraMissionChecks::kServiceName)));
+    QVERIFY(checks);
+    const auto planHeight = [checks]() {
+        return checks->planReport().checks().at(int(AeroraMissionCheck::MaximumHeight));
+    };
+    QCOMPARE(planHeight().unavailableReason(), AeroraMissionCheck::NoApprovedOperatingLimits);
+    checks->setMaximumHeight(1.0);
+    QVERIFY(planHeight().isFailed());
 
     // Selection, which is the operator's cursor and never the aircraft's position.
     missionController->setCurrentPlanViewSeqNum(1, true /* force */);

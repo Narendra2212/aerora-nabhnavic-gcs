@@ -11,6 +11,7 @@
 
 #include "AeroraDualPowerConfiguration.h"
 #include "AeroraFreshness.h"
+#include "AeroraMissionChecks.h"
 #include "AeroraMissionObserver.h"
 #include "AeroraPayloadModel.h"
 #include "AeroraPowerModel.h"
@@ -59,6 +60,7 @@ const QList<const QMetaObject *> &auditedTypes()
         &AeroraPayloadModel::staticMetaObject,
         &AeroraPowerModel::staticMetaObject,
         &AeroraMissionObserver::staticMetaObject,
+        &AeroraMissionChecks::staticMetaObject,
         &AeroraReportedValue::staticMetaObject,
         &AeroraStateValue::staticMetaObject,
         &AeroraTelemetryState::staticMetaObject,
@@ -240,6 +242,8 @@ QStringList reviewedMethodsFor(const QString &typeName)
           QStringLiteral("_onCapabilityReportsChanged")}},
         // verify() compares two local snapshots and sends nothing. There is no command API.
         {QStringLiteral("AeroraMissionObserver"), {QStringLiteral("verify")}},
+        // Nothing. The limits are set from C++, and the results are property reads.
+        {QStringLiteral("AeroraMissionChecks"), {}},
         {QStringLiteral("AeroraReportedValue"), {QStringLiteral("ageMs")}},
         {QStringLiteral("AeroraStateValue"), {QStringLiteral("ageMs")}},
         // Eight pure functions over two enumerations.
