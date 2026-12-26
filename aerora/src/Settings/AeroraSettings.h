@@ -4,7 +4,8 @@
 
 #include "SettingsGroup.h"
 
-/// \brief The Aerora settings group: the operator-adjustable retention caps `D-DAT-01` settles.
+/// \brief The Aerora settings group: the retention caps `D-DAT-01` settles and the update interval `DG-FRS`
+/// leaves to each deployment.
 ///
 /// \section why Why the caps live here and not in the pruner
 ///
@@ -22,6 +23,12 @@
 /// `maxCacheDiskSize`, and `pruneEventsToFitBytes()` takes bytes. Neither conversion happens here,
 /// because a settings group that converted would own a clock and a unit policy it has no business
 /// owning.
+///
+/// \section interval How often the aircraft reports
+///
+/// `systemUpdateInterval` is the interval in milliseconds at which the aircraft sends its payload and power
+/// values. The accepted `DG-FRS` record calls a value old after ten of them and forbids compiling the
+/// interval in, so the default is 0: not set, and no value is ever judged old.
 ///
 /// \section audit What this does not govern
 ///
@@ -41,4 +48,5 @@ public:
 
     DEFINE_SETTINGFACT(eventRetentionDays)
     DEFINE_SETTINGFACT(maxEventLogDiskSize)
+    DEFINE_SETTINGFACT(systemUpdateInterval)
 };

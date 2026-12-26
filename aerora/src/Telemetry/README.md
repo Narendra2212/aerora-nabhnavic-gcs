@@ -282,21 +282,28 @@ This module never renders anything. It guarantees the distinction survives to th
 | --- | --- | --- | --- |
 | — | `AeroraFactGroupBase` | None needed | `IMPLEMENTED-UNCOMPILED` |
 | `aeroraSystem` | `AeroraSystemFactGroup` | `IF-MAV-012` candidate | `CONTRACT-ONLY` |
-| `aeroraPayload` | `AeroraPayloadFactGroup` | `IF-MAV-014` candidate | `CONTRACT-ONLY` |
+| `aeroraPayload` | `AeroraNamedValueFactGroup` | `NAMED_VALUE_FLOAT`, `NAMED_VALUE_INT` | `IMPLEMENTED-UNCOMPILED` |
 | product group | per profile | `IF-MAV-015` candidate | `CONTRACT-ONLY` |
-| `aeroraPower` | `AeroraPowerFactGroup` | `IF-MAV-012` candidate | `CONTRACT-ONLY` |
+| `aeroraPower` | `AeroraNamedValueFactGroup` | `NAMED_VALUE_INT` | `IMPLEMENTED-UNCOMPILED` |
 | `aeroraLink` | `AeroraLinkFactGroup` | `IF-MAV-012` candidate | `CONTRACT-ONLY` |
 | `aeroraAutonomy` | `AeroraAutonomyFactGroup` | `IF-MAV-018` candidate | `CONTRACT-ONLY` |
 
-**No concrete group is implemented here, and that is the correct state.** All six are `CONTRACT-ONLY`
-for one reason: none has a message to parse. No Aerora dialect exists, so no `handleMessage` body can
-be written, and no Aerora fact name, unit, range or enumeration member is specified anywhere. Writing
-them would mean inventing them.
+The payload and power groups carry the seven facts the accepted `DG-TLM` dialect record declares. The
+other four groups have no fact yet and are not created.
 
-Nothing in this module declares a fact, a threshold, a rate, an enumeration member, a component
-identifier, a pump or nozzle state, a pressure, a tank level, a voltage or current limit, a tether
-transition, an autonomy confidence, a thermal limit, a radio or link-quality threshold, or a GPS
-accuracy limit.
+| Fact | Message | Wire key | Values |
+| --- | --- | --- | --- |
+| `aeroraPayload.paintRemainingVolume` | `NAMED_VALUE_FLOAT` | `aePntRem` | L |
+| `aeroraPayload.sprayRate` | `NAMED_VALUE_FLOAT` | `aeSprayRt` | ml/s |
+| `aeroraPayload.sprayPumpCommand` | `NAMED_VALUE_FLOAT` | `aeSprayPmp` | Unit not evidenced |
+| `aeroraPayload.sprayEnabled` | `NAMED_VALUE_INT` | `aeSprayEn` | 0 off, 1 on |
+| `aeroraPayload.sprayGateState` | `NAMED_VALUE_INT` | `aeSprayGt` | Meaning unsettled, shown as a number |
+| `aeroraPayload.payloadEmergencyStop` | `NAMED_VALUE_INT` | `aePldEStop` | 0 inactive, 1 active |
+| `aeroraPower.tetherMode` | `NAMED_VALUE_INT` | `aeTethMode` | Meaning unsettled, shown as a number |
+
+The key must match byte for byte and arrive in the message named. A float of NaN or infinity means the
+aircraft has no reading, and returns the fact to unknown. No aircraft has been observed sending any of
+these yet.
 
 ### The one constraint groups must respect
 
@@ -592,11 +599,11 @@ Only genuinely unresolved items. None is a placeholder for a decision this modul
 
 | Question | Subject | Effect here |
 | --- | --- | --- |
-| **Q-036** | Per-class staleness threshold values | No threshold is configured; every item resolves `ObservedFreshnessUnevaluated`. The mechanism is complete and unparameterised |
+| **Q-036** | The rule is signed (ten update intervals); the interval belongs to each deployment | `systemUpdateInterval` in the Aerora settings sets it for payload and power values. It defaults to 0, not set, and every item then resolves `ObservedFreshnessUnevaluated` |
 | **Q3-009 / F3.1-05** | Whether the vehicle reports capability presence separately from capability state | The capability tri-state exists and nothing sets it. `UNAVAILABLE` is unreachable in practice until this resolves |
 | **IF-MAV-022** | Whether a relayed value identifies its originator | Source attribution is permanently `SendingComponent`. Trust assessment by source role is not possible |
 | **Message rates** | Not evidenced anywhere | Blocks sizing thresholds (Q-036) and checking the main-thread Fact budget against R-013 |
-| **Aerora dialect** | Fact names, units, ranges, enumeration members, message definitions | All six fact groups stay `CONTRACT-ONLY` |
+| **Aerora dialect** | Fact names, units, ranges, enumeration members, message definitions | The four groups without facts stay `CONTRACT-ONLY` |
 | **Source timestamps** | Whether any Aerora item needs `time_boot_ms` / `time_usec` | Not retained. Revisit with the dialect |
 | **Test registration point** | Whether the overlay registers its own CTest entries or Tab 1 centralises them | Source list and the required `add_qgc_test` call are documented in `Telemetry.cmake`; the call is not made from this module |
 

@@ -1,0 +1,44 @@
+{
+    "version": 1,
+    "fileType": "FactMetaData",
+    "QGC.MetaData.Facts": [
+        {
+            "name": "paintRemainingVolume",
+            "shortDesc": "Paint Remaining",
+            "type": "double",
+            "decimalPlaces": 1,
+            "units": "L"
+        },
+        {
+            "name": "sprayRate",
+            "shortDesc": "Spray Flow Rate",
+            "type": "double",
+            "decimalPlaces": 1,
+            "units": "ml/s"
+        },
+        {
+            "name": "sprayPumpCommand",
+            "shortDesc": "Spray Pump Command",
+            "type": "double",
+            "decimalPlaces": 2
+        },
+        {
+            "name": "sprayEnabled",
+            "shortDesc": "Spray (0 = off, 1 = on)",
+            "type": "double",
+            "decimalPlaces": 0
+        },
+        {
+            "name": "sprayGateState",
+            "shortDesc": "Spray Gate State",
+            "type": "double",
+            "decimalPlaces": 0
+        },
+        {
+            "name": "payloadEmergencyStop",
+            "shortDesc": "Payload Emergency Stop (0 = inactive, 1 = active)",
+            "type": "double",
+            "decimalPlaces": 0
+        }
+    ]
+}

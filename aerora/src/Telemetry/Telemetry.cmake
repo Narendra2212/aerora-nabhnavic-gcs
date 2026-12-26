@@ -50,8 +50,8 @@ set(AERORA_TELEMETRY_DIR ${CMAKE_CURRENT_LIST_DIR})
 # ----------------------------------------------------------------------------
 # Production sources
 #
-# No concrete fact group appears here. All six Aerora groups are CONTRACT-ONLY because no Aerora
-# dialect exists to parse; AeroraFactGroupBase is the part that is buildable and testable today.
+# AeroraNamedValueFactGroup is the payload and power groups, the two the DG-TLM dialect record gives
+# facts. The other four Aerora groups carry no fact yet and are not created.
 # ----------------------------------------------------------------------------
 
 set(AERORA_TELEMETRY_SOURCES
@@ -64,6 +64,8 @@ set(AERORA_TELEMETRY_SOURCES
     ${AERORA_TELEMETRY_DIR}/AeroraFreshness.cc
     ${AERORA_TELEMETRY_DIR}/AeroraFreshness.h
     ${AERORA_TELEMETRY_DIR}/AeroraLinkProfile.h
+    ${AERORA_TELEMETRY_DIR}/AeroraNamedValueFactGroup.cc
+    ${AERORA_TELEMETRY_DIR}/AeroraNamedValueFactGroup.h
     ${AERORA_TELEMETRY_DIR}/AeroraStateValue.cc
     ${AERORA_TELEMETRY_DIR}/AeroraStateValue.h
     ${AERORA_TELEMETRY_DIR}/AeroraTelemetrySet.cc
@@ -74,6 +76,11 @@ set(AERORA_TELEMETRY_SOURCES
     ${AERORA_TELEMETRY_DIR}/AeroraTelemetryState.h
     ${AERORA_TELEMETRY_DIR}/AeroraVehicleFactGroupRegistrar.cc
     ${AERORA_TELEMETRY_DIR}/AeroraVehicleFactGroupRegistrar.h
+)
+
+# Fact metadata, embedded at the /json prefix by aerora/CMakeLists.txt.
+set(AERORA_TELEMETRY_METADATA ${AERORA_TELEMETRY_DIR}/AeroraPayloadFact.json
+                              ${AERORA_TELEMETRY_DIR}/AeroraPowerFact.json
 )
 
 set(AERORA_TELEMETRY_INCLUDE_DIRECTORIES ${AERORA_TELEMETRY_DIR})
@@ -99,6 +106,8 @@ set(AERORA_TELEMETRY_TEST_SOURCES
     ${AERORA_TELEMETRY_TEST_DIR}/AeroraEventStoreTest.h
     ${AERORA_TELEMETRY_TEST_DIR}/AeroraLinkProfileTest.cc
     ${AERORA_TELEMETRY_TEST_DIR}/AeroraLinkProfileTest.h
+    ${AERORA_TELEMETRY_TEST_DIR}/AeroraNamedValueFactGroupTest.cc
+    ${AERORA_TELEMETRY_TEST_DIR}/AeroraNamedValueFactGroupTest.h
     ${AERORA_TELEMETRY_TEST_DIR}/AeroraTelemetryAttachmentTest.cc
     ${AERORA_TELEMETRY_TEST_DIR}/AeroraTelemetryAttachmentTest.h
     ${AERORA_TELEMETRY_TEST_DIR}/AeroraTelemetryStateTest.cc
@@ -113,6 +122,6 @@ set(AERORA_TELEMETRY_TEST_INCLUDE_DIRECTORIES
 # The CTest entries these name are added in aerora/CMakeLists.txt, not here. Declaring the names
 # keeps .kiro/tools/aerora-manifest-check.ps1 check 4 non-vacuous for this module, so a test that
 # compiles and self-registers but was never given an add_qgc_test entry is caught.
-set(AERORA_TELEMETRY_TEST_NAMES AeroraEventStoreTest AeroraLinkProfileTest AeroraTelemetryAttachmentTest
-                                AeroraTelemetryStateTest
+set(AERORA_TELEMETRY_TEST_NAMES AeroraEventStoreTest AeroraLinkProfileTest AeroraNamedValueFactGroupTest
+                                AeroraTelemetryAttachmentTest AeroraTelemetryStateTest
 )

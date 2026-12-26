@@ -61,7 +61,7 @@ requests. A future change that wired "fault → close valve" would fail there, w
 | `AeroraPayloadModel` | Five separate reported items, capability gating, the request boundary | `IMPLEMENTED-UNCOMPILED` |
 | `AeroraPayloadCommandSink` | The one outbound seam, declared and **unimplemented** | `CONTRACT-ONLY` by design |
 | Prohibition assertions | No actuator path, no autonomous action | `IMPLEMENTED-UNCOMPILED` |
-| `AeroraPayloadFactGroup` | — | `CONTRACT-ONLY` |
+| `aeroraPayload` fact group | Live paint and spray values, in `M-Telemetry` | `IMPLEMENTED-UNCOMPILED` |
 | Payload command set | — | `CONTRACT-ONLY` — Q-023 |
 | Capability key → item mapping | — | `OPEN` — Q-023, Q3-009 |
 
@@ -176,10 +176,10 @@ reporting it. No payload item is `KindEffective`, so `isAuthoritative()` is fals
 The declared kind is `const` with no setter, so a request or a proposal cannot become effective
 payload state by any call sequence — the API that would do it does not exist.
 
-**Freshness thresholds: none.** The payload freshness class is `aeroraPayload` and no threshold is
-registered for it anywhere in this build (Q-036, and no payload message rate is evidenced). Every
-observed item therefore reports `freshnessEvaluated() == false`, and a consumer presenting it must
-surface the age rather than imply a currency verdict.
+**Freshness threshold: ten times the `systemUpdateInterval` setting.** The payload freshness class is
+`aeroraPayload`. The setting defaults to 0, not set, because the accepted `DG-FRS` record forbids
+compiling an interval in. Until it is set every observed item reports `freshnessEvaluated() == false`,
+and a consumer presenting it must surface the age rather than imply a currency verdict.
 
 ## Capability model
 

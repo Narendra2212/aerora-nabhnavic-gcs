@@ -577,7 +577,10 @@ void AeroraVehicleIntegrationTest::_domainServicesAreComposedPerVehicle()
     // vehicle. Unpublished therefore implies unsealed here.
     QVERIFY(!telemetryA->isPublished());
     QVERIFY(!telemetryA->isSealed());
-    QVERIFY(telemetryA->groupNames().isEmpty());
+    QCOMPARE(telemetryA->groupNames(), QStringList({QStringLiteral("aeroraPayload"), QStringLiteral("aeroraPower")}));
+    for (const QString& groupName : telemetryA->groupNames()) {
+        QVERIFY(telemetryA->group(groupName) != telemetryB->group(groupName));
+    }
     QVERIFY(!telemetryA->sharedAcrossVehiclesDetected());
 
     // No mission service: these services objects have no vehicle, so there is no MissionManager to

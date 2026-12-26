@@ -2265,6 +2265,10 @@
         "reason": "names the one command class the calibration authorization gate evaluates, which is upstream's command and the only one ADR-015 scopes the gate to"
       },
       {
+        "path": "aerora/src/Telemetry/AeroraNamedValueFactGroup.cc",
+        "reason": "parses the two common-dialect messages the accepted DG-TLM dialect record names as the carrier of every Aerora fact; receives only and sends nothing"
+      },
+      {
         "path": "aerora/src/Telemetry/AeroraStateValue.h",
         "reason": "a doc-comment example of a message identifier, illustrating what a producer would stamp an observation from. It names no Aerora message, because none is specified"
       },
@@ -2323,6 +2327,14 @@
       {
         "path": "aerora/test/Security/AeroraSecurityStatusTest.cc",
         "reason": "an Aerora suite's own fixture, which builds the upstream plan items and commands the production code reads. The instrument proving a prohibition names what it exercises"
+      },
+      {
+        "path": "aerora/test/Telemetry/AeroraNamedValueFactGroupTest.cc",
+        "reason": "names the standard autopilot component as the sender of the reports it decodes"
+      },
+      {
+        "path": "aerora/test/UI/AeroraFlyViewOverlayUITest.cc",
+        "reason": "names the standard autopilot component as the sender of the report it injects through MockLink"
       },
       {
         "path": "aerora/test/UI/AeroraUiFoundationTest.cc",
@@ -2974,6 +2986,36 @@
       "kind": "constant",
       "gate": "none",
       "reason": "a declared constant of the overlay's own implementation; the guards among these are recorded in the guard registry and the rest carry no contract"
+    },
+    {
+      "symbol": "AeroraNamedValueFactGroup::Carrier::Float",
+      "kind": "enumerator",
+      "gate": "none",
+      "reason": "which of the two messages carries a fact, an in-memory restatement of the inbound message the accepted DG-TLM dialect record names; never sent or stored"
+    },
+    {
+      "symbol": "AeroraNamedValueFactGroup::Carrier::Int",
+      "kind": "enumerator",
+      "gate": "none",
+      "reason": "which of the two messages carries a fact, an in-memory restatement of the inbound message the accepted DG-TLM dialect record names; never sent or stored"
+    },
+    {
+      "symbol": "AeroraNamedValueFactGroup::kPayloadGroupName",
+      "kind": "registryKey",
+      "gate": "none",
+      "reason": "the fact group name on the vehicle, for the Aerora payload group the accepted DG-TLM dialect record names as the owner of these facts"
+    },
+    {
+      "symbol": "AeroraNamedValueFactGroup::kPowerGroupName",
+      "kind": "registryKey",
+      "gate": "none",
+      "reason": "the fact group name on the vehicle, for the Aerora power group the accepted DG-TLM dialect record names as the owner of these facts"
+    },
+    {
+      "symbol": "AeroraNamedValueFactGroup::kSystemFreshnessClass",
+      "kind": "registryKey",
+      "gate": "none",
+      "reason": "the freshness class the accepted DG-TLM dialect record gives every one of these facts"
     },
     {
       "symbol": "AeroraPayloadModel::RequestOutcome::RefusedByCommandPath",

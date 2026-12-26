@@ -1,5 +1,6 @@
 #include "AeroraFirmwarePlugin.h"
 
+#include <chrono>
 #include <cmath>
 #include <limits>
 #include <memory>
@@ -12,9 +13,12 @@
 #include "AeroraAutoPilotPlugin.h"
 #include "AeroraDualPowerConfiguration.h"
 #include "AeroraFirmwareClaim.h"
+#include "AeroraFreshness.h"
 #include "AeroraMissionBridge.h"
+#include "AeroraNamedValueFactGroup.h"
 #include "AeroraPayloadModel.h"
 #include "AeroraPowerModel.h"
+#include "AeroraSettings.h"
 #include "AeroraTelemetrySet.h"
 #include "AeroraToolIndicators.h"
 #include "AeroraVehicleCapabilities.h"
@@ -22,7 +26,9 @@
 #include "AeroraVehicleLog.h"
 #include "AeroraVehicleServices.h"
 #include "AppMessages.h"
+#include "Fact.h"
 #include "MAVLinkLib.h"
+#include "SettingsManager.h"
 #include "Vehicle.h"
 
 namespace {
@@ -117,6 +123,37 @@ bool attachOrDelete(AeroraVehicleServices *services, const char *name, QObject *
 /// cached per firmware class, so groups returned through it would be shared by every vehicle of
 /// that class.
 ///
+/// Judges payload and power values old after ten of the configured report intervals, the rule the accepted
+/// DG-FRS record settles. The payload and power models name their classes after the fact groups.
+void applyUpdateInterval(AeroraFreshness* freshness, std::chrono::milliseconds interval)
+{
+    for (const char* const freshnessClass :
+         {AeroraNamedValueFactGroup::kSystemFreshnessClass, AeroraNamedValueFactGroup::kPayloadGroupName,
+          AeroraNamedValueFactGroup::kPowerGroupName}) {
+        if (interval.count() > 0) {
+            freshness->setThreshold(QString::fromLatin1(freshnessClass), interval * 10);
+        } else {
+            freshness->clearThreshold(QString::fromLatin1(freshnessClass));
+        }
+    }
+}
+
+void followUpdateIntervalSetting(AeroraFreshness* freshness)
+{
+    auto* const settings = qobject_cast<AeroraSettings*>(
+        SettingsManager::instance()->value(QStringLiteral("aeroraSettings")).value<QObject*>());
+    if (!settings) {
+        return;
+    }
+
+    const auto apply = [freshness](const QVariant& intervalMs) {
+        applyUpdateInterval(freshness, std::chrono::milliseconds(intervalMs.toUInt()));
+    };
+    Fact* const fact = settings->systemUpdateInterval();
+    (void) QObject::connect(fact, &Fact::rawValueChanged, freshness, apply);
+    apply(fact->rawValue());
+}
+
 /// The registrar is stack-local, and that is the whole of its required lifetime. The contract on
 /// `AeroraFactGroupRegistrar::registerFactGroup()` forbids retaining the groups, and
 /// `FactGroup::_addFactGroup()` stores the `FactGroup` pointers rather than the registrar, so the
@@ -228,6 +265,12 @@ void AeroraFirmwarePlugin::attachDomainServices(AeroraVehicleServices *services)
     // Not owned by the models. AeroraReportedValue holds it as a QPointer and null-checks every
     // use, so the models stay correct whichever order the services are destroyed in.
     AeroraFreshness *const freshness = telemetrySet->freshness();
+    followUpdateIntervalSetting(freshness);
+
+    (void) telemetrySet->registerGroup(QString::fromLatin1(AeroraNamedValueFactGroup::kPayloadGroupName),
+                                       AeroraNamedValueFactGroup::createPayloadGroup(freshness, telemetrySet));
+    (void) telemetrySet->registerGroup(QString::fromLatin1(AeroraNamedValueFactGroup::kPowerGroupName),
+                                       AeroraNamedValueFactGroup::createPowerGroup(freshness, telemetrySet));
 
     // Null until a capability is reported, which gates both models' optional surfaces off rather
     // than on. Absence of evidence is not permission.

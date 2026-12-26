@@ -2447,8 +2447,11 @@ def test_freshness_threshold_names_the_registry_recording_no_entry_for_the_count
     assert f"is {GUARD_REGISTRY}'s finding in the data half" in finding.message
 
 
-def test_freshness_threshold_reads_the_real_source_tree_and_finds_no_call_site() -> None:
+def test_freshness_threshold_reads_the_real_source_tree_and_finds_only_its_call_site() -> None:
     """The one case for this rule whose evidence is the repository rather than a fixture.
+
+    The register built here holds the Gate open, so the rule is in force and reports the one call
+    the accepted `DG-FRS` record permits: the composition root applying the configured interval.
 
     `AeroraFreshness.h` declares the setter and `AeroraFreshness.cc` defines it out of line, and
     both are asserted present here, so a rule that read either as a call site would reject a clean
@@ -2460,7 +2463,9 @@ def test_freshness_threshold_reads_the_real_source_tree_and_finds_no_call_site()
 
     assert f"void {THRESHOLD_SETTER}(" in before[REAL_FRESHNESS_HEADER]
     assert f"::{THRESHOLD_SETTER}(" in before[REAL_FRESHNESS_SOURCE]
-    assert check_freshness_threshold(_premises(_register())) == []
+    (finding,) = check_freshness_threshold(_premises(_register()))
+    assert finding.message.startswith("aerora/src/Vehicle/AeroraFirmwarePlugin.cc: calls ")
+    assert "further site" not in finding.message
     assert {path: (REPO_ROOT / path).read_text(encoding="utf-8") for path in pair} == before
 
 
@@ -3409,8 +3414,8 @@ def test_contract_surface_reads_the_real_source_tree_and_qualifies_every_symbol(
     kinds = Counter(element.kind for element in declared)
 
     assert collisions == []
-    assert len(declared) == 231
-    assert kinds == {ENUMERATOR_KIND: 147, REGISTRY_KEY_KIND: 48, CONSTANT_KIND: 36}
+    assert len(declared) == 236
+    assert kinds == {ENUMERATOR_KIND: 149, REGISTRY_KEY_KIND: 51, CONSTANT_KIND: 36}
     for module in (
         "AeroraTelemetrySet",
         "AeroraPayloadModel",

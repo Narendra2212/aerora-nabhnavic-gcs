@@ -161,12 +161,18 @@ Item {
         AeroraPowerTetherPanel {
             Layout.fillWidth: true
             dualPower: root._dualPower
+            vehicle: root._vehicle
+        }
+
+        // SCR-LIV-03. Hidden until the aircraft reports a payload value.
+        AeroraPayloadPanel {
+            Layout.fillWidth: true
+            vehicle: root._vehicle
         }
 
         // Extension point. Later SCR-LIV-* panels are appended here and need no change to the
         // occluder plumbing above: the container rect grows with them. Each one is gated on its own
-        // unblocking - SCR-LIV-02 on the fact groups (Q4-002), SCR-LIV-03 on the payload reported-
-        // value set (P7-PAY-004), SCR-LIV-05 on the proposal model and the operator role set
-        // (P7-AI-001, Q-029).
+        // unblocking - SCR-LIV-02 on the fact groups (Q4-002), SCR-LIV-05 on the proposal model and
+        // the operator role set (P7-AI-001, Q-029).
     }
 }

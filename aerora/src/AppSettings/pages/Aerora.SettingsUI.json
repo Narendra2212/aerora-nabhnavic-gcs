@@ -24,6 +24,24 @@
                     "setting": "aeroraSettings.maxEventLogDiskSize"
                 }
             ]
+        },
+        {
+            "heading": "Aircraft values",
+            "keywords": [
+                "aerora",
+                "freshness",
+                "stale",
+                "interval",
+                "telemetry",
+                "paint",
+                "spray",
+                "tether"
+            ],
+            "controls": [
+                {
+                    "setting": "aeroraSettings.systemUpdateInterval"
+                }
+            ]
         }
     ]
 }

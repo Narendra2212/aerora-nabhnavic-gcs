@@ -7,7 +7,9 @@
 #include <QtTest/QTest>
 
 #include "AeroraAutoPilotPlugin.h"
+#include "AeroraFactGroupBase.h"
 #include "AeroraFirmwarePlugin.h"
+#include "AeroraFreshness.h"
 #include "AeroraMissionBridge.h"
 #include "AeroraMissionObserver.h"
 #include "AeroraPayloadModel.h"
@@ -159,18 +161,10 @@ void AeroraVehicleLifecycleTest::_domainServicesAttachToADiscoveredVehicle()
     // plugin seam.
     QCOMPARE(vehicle()->firmwarePlugin()->factGroups(), nullptr);
 
-    // What was published is nothing, and that is the honest state rather than a wiring failure: no
-    // Aerora dialect exists, so AeroraTelemetrySet declares no concrete group. Publishing an empty
-    // set succeeds and seals it.
-    //
-    // These two assertions are therefore a matched pair. The vehicle map carries no aerora* group
-    // *because* the set is empty - not because publication was skipped, which isPublished() above
-    // rules out. When a concrete group is introduced, groupNames() becomes non-empty and this loop
-    // must be inverted to assert the group's presence in the map.
-    QVERIFY(telemetry->groupNames().isEmpty());
-    for (const QString &factGroupName : vehicle()->factGroupNames()) {
-        QVERIFY2(!factGroupName.startsWith(QStringLiteral("aerora"), Qt::CaseInsensitive),
-                 qPrintable(QStringLiteral("unexpected Aerora fact group in the vehicle map: %1").arg(factGroupName)));
+    // The two groups the DG-TLM dialect record gives facts, each this vehicle's own object.
+    QCOMPARE(telemetry->groupNames(), QStringList({QStringLiteral("aeroraPayload"), QStringLiteral("aeroraPower")}));
+    for (const QString& groupName : telemetry->groupNames()) {
+        QCOMPARE(vehicle()->getFactGroup(groupName), static_cast<FactGroup*>(telemetry->group(groupName)));
     }
 
     // Composition opened no outbound path on either supervisory model.

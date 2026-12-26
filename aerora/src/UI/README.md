@@ -46,12 +46,10 @@ must `import Aerora.Controls` to reach the controls above.
 
 ## What is deliberately not here
 
-No telemetry panel, no product surface, no guided action, no tool-strip entry. Every Aerora fact
-group is `CONTRACT-ONLY` for want of a dialect, so there is no Aerora value to populate a panel
-with — building one would be shape with nothing behind it.
+No product surface, no guided action, no tool-strip entry.
 
-The three screens that do exist are not that panel and are not an exception to it. Each renders
-state the overlay computes in C++ — services attached, enforcement posture, observed mission
+`AeroraPayloadPanel` shows the paint and spray values of the `aeroraPayload` fact group on the Fly View,
+and `AeroraPowerTetherPanel` adds the reported tether mode. The screens show something else: state the overlay computes in C++ — services attached, enforcement posture, observed mission
 progress, vehicle composition — and none reads a fact group.
 
 The one indicator that does exist is the exception that proves the rule: it renders a C++ singleton

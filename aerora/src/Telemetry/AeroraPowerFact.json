@@ -1,0 +1,12 @@
+{
+    "version": 1,
+    "fileType": "FactMetaData",
+    "QGC.MetaData.Facts": [
+        {
+            "name": "tetherMode",
+            "shortDesc": "Tether Mode",
+            "type": "double",
+            "decimalPlaces": 0
+        }
+    ]
+}
