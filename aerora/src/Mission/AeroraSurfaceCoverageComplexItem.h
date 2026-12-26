@@ -43,9 +43,9 @@ class AeroraSurfaceObstruction;
 ///
 /// \section limits Implementable now, unflyable until an applicator ICD exists
 ///
-/// The parameter *set* is settled and no limit on any parameter is. The metadata resource carries
-/// units and decimal places and no min, max or default, so every numeric parameter starts at zero.
-/// A workingDistance of zero is not a usable standoff, and that is deliberate: inventing one would
+/// The parameter *set* is settled, and the only limit is the owner's 1 m minimum workingDistance. The
+/// metadata resource carries no other min or max and no default, so every numeric parameter starts at
+/// zero. A workingDistance of zero is not a usable standoff, and that is deliberate: inventing one would
 /// produce a plan that looks flyable and is not. AeroraMissionValidator refuses a plan built on
 /// zeros through its GeometryLimits check, which already reports itself unperformable for exactly
 /// this reason and starts refusing once the limits arrive.

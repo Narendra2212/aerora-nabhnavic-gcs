@@ -1032,16 +1032,19 @@ and the Fact System rule in `AGENTS.md`. It is what the editor QML needs: `FactT
 relatives bind to a `Fact*`, so a plain property would mean hand-written controls, hand-written
 unit suffixes and a hand-written plan-file round trip for each of the nine.
 
-### The metadata carries shape and no limits
+### The metadata carries shape and one limit
 
 `DG-MIS` settles the parameter *set* and settles that no limit on any of them is set. `FactMetaData`
 is exactly where a limit would live, so the file carries `name`, `shortDesc`, `type`, `units` and
 `decimalPlaces` and omits `min`, `max` and `default` for every parameter whose limit source is still
-open. That is all nine but one.
+open. That is all nine but `passDirection`, which has a default.
+
+The one limit is the owner's: `workingDistance` has a `min` of 1 m, decided on 2026-12-26. It is a safety
+floor and not the applicator's working envelope, which is still open.
 
 | Parameter | Unit | Limit source |
 | --- | --- | --- |
-| `workingDistance` | m | Applicator ICD |
+| `workingDistance` | m | Owner: 1 m minimum. Upper limit: applicator ICD |
 | `passInterval` | m | Applicator ICD |
 | `actionInterval` | m | Applicator ICD |
 | `surfaceHeight` | m | Frame and airframe |
@@ -1073,7 +1076,7 @@ record: the clearance *value* is an operating limit and is not set here. Clearan
 obstruction rather than per item because a cable tray and a window ledge do not warrant the same
 standoff, which is also why obstructions are a list and not a flag.
 
-A plan is refused when no working distance is set, or when the resulting path comes
+A plan is refused when the working distance is unset or below 1 m, or when the resulting path comes
 closer to the surface than that distance, as it does at a notch too narrow for it.
 
 An obstruction **refuses** the plan and does not reroute it. Its keep-out volume is its outline grown by

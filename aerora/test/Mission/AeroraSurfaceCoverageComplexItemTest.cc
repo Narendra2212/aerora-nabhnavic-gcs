@@ -154,7 +154,8 @@ void AeroraSurfaceCoverageComplexItemTest::_pathIsRefusedUnlessItKeepsTheWorking
 
     QTest::newRow("not set") << clockwise << 0.0 << true;
     QTest::newRow("negative") << clockwise << -5.0 << true;
-    QTest::newRow("small") << clockwise << 0.5 << false;
+    QTest::newRow("just below the minimum") << clockwise << 0.99 << true;
+    QTest::newRow("at the minimum") << clockwise << 1.0 << false;
     QTest::newRow("traced counter-clockwise") << counterClockwise << 5.0 << false;
     QTest::newRow("notch wide enough") << notched << 1.0 << false;
     QTest::newRow("notch too narrow") << notched << 5.0 << true;

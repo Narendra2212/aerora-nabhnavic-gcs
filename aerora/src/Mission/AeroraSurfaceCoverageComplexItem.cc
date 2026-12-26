@@ -625,8 +625,9 @@ VisualMissionItem::ReadyForSaveState AeroraSurfaceCoverageComplexItem::readyForS
 QString AeroraSurfaceCoverageComplexItem::pathProblem() const
 {
     // Negated so that a NaN is refused as well.
-    if (!(_workingDistanceFact.rawValue().toDouble() > 0.0)) {
-        return tr("Set a working distance. Without one the aircraft would fly on the surface itself.");
+    if (!(_workingDistanceFact.rawValue().toDouble() >= _workingDistanceFact.rawMin().toDouble())) {
+        return tr("Set a working distance of at least %1 %2. Any less would fly the aircraft too close to the surface.")
+            .arg(_workingDistanceFact.cookedMinString(), _workingDistanceFact.cookedUnits());
     }
     if (_pathCrowdsSurface()) {
         return tr(
