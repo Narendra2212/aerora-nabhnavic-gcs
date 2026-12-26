@@ -169,7 +169,8 @@ no equivalent, not because Aerora will eventually have several products.
 | `AeroraMissionResumeBoundary.{h,cc}` | What resume carries and does not carry, as assertable facts |
 | `AeroraMissionExtension.{h,cc}` | Product-family mission seam and its registry. No extension implemented |
 | `AeroraMissionValidationReport.{h,cc}` | Check and report value types. Three outcomes, and deliberately no `isValid()` boolean |
-| `AeroraMissionValidator.{h,cc}` | The validation pass. Nine named checks, five performable, no invented threshold |
+| `AeroraMissionValidator.{h,cc}` | The validation pass. Eleven named checks, no invented threshold |
+| `AeroraMissionChecks.{h,cc}` | Per-vehicle service that runs the validator and words the result for the operator. Blocks nothing |
 | `AeroraMissionLog.{h,cc}` | `Aerora.Mission` logging category |
 | `Mission.cmake` | Variable-only source manifest. Defines no target and no `PARENT_SCOPE` |
 | [`coverage-mission-contract.md`](coverage-mission-contract.md) | Coverage-mission integration contract, reuse analysis, and the payload boundary |
@@ -676,9 +677,9 @@ Per `P7-CHK-004`, a check that could not be evaluated blocks nothing on its own.
 `kNotPerformedBlocksOperation = false` pins it as an assertable constant rather than a reading of
 `verdict()`.
 
-### Nine named checks, every one present in every report
+### Eleven named checks, every one present in every report
 
-An omitted check is indistinguishable from a passed one, so all nine appear in enum order
+An omitted check is indistinguishable from a passed one, so all eleven appear in enum order
 regardless of whether they ran.
 
 | Check | Runs | Semantics from |
@@ -691,7 +692,18 @@ regardless of whether they ran.
 | `ResumeStateCarryForward` | no — `Q-023` | Omissions are enumerable; classifying which ones matter needs the payload command set |
 | `MissionCommandSupport` | **branch exists** — `Q-023` | Runs the moment a command set is declared |
 | `VehicleCapabilityAgreement` | no — `Q3-009` + `Q-023` | Nothing reported, and no command-to-capability mapping defined |
-| `GeometryLimits` | no — product | No operating limit is approved |
+| `GeometryLimits` | no — product | No spacing or turn-radius limit is approved |
+| `MaximumHeight` | **when the operator sets a limit** | The operator's `maxMissionHeight`, measured above home |
+| `MaximumDistance` | **when the operator sets a limit** | The operator's `maxMissionDistance`, measured over the ground from home |
+
+The height and distance limits are the operator's own settings and start as 0, not set. A limit check
+passes only when every item the aircraft flies to could be measured, so a height given above the ground
+rather than above home leaves it unperformed. One item over the limit fails it regardless. A circle flown
+around an item reaches beyond it by its radius, which is not counted.
+
+`AeroraMissionChecks` runs the validator over the plan and over the aircraft's mission whenever either of
+them, a limit or home changes. It shows the result and warns when the aircraft's mission goes over a limit.
+It blocks neither an upload nor a flight.
 
 ### No threshold is invented
 
@@ -704,8 +716,8 @@ constexpr double kLongitudeLimitDeg = 180.0;
 ```
 
 A coordinate outside those cannot be a position on the Earth. There is no spacing minimum, no
-altitude floor or ceiling, no geofence margin, no turn radius and no consumable budget anywhere in
-the file, and `AeroraMissionTest::_validationPassesWithGapsOnACleanMission` asserts that feeding
+altitude floor, no turn radius and no consumable budget anywhere in the file, the height and distance
+limits come only from the operator, and `AeroraMissionTest::_validationPassesWithGapsOnACleanMission` asserts that feeding
 the validator every input it accepts still leaves `GeometryLimits` unperformed.
 
 ### A vacuous pass is a gap, not a pass
@@ -992,7 +1004,7 @@ Only genuine blockers. Nothing here is answerable from this repository.
 | **IF-MIS-013** | Aerora mission status beyond the standard index | Nothing. Degrades to the index, which is what is implemented |
 | **IF-MIS-004** | Whether an item-completion event exists at all | See [Corrections](#corrections-to-earlier-phases). Not handled upstream |
 | **Q3-009** | Capability presence reporting | `VehicleCapabilityAgreement`. Nothing is reported, so the check cannot run |
-| Operating limits | No spacing, altitude, geofence or turn-radius limit is approved | `GeometryLimits`. Product + airframe decision; **no value is invented meanwhile** |
+| Operating limits | No spacing or turn-radius limit is approved. Maximum height and distance are operator settings | `GeometryLimits`. Product + airframe decision; **no value is invented meanwhile** |
 | Applicator working envelope | Not evidenced | Coverage geometry, spacing semantics, and any coverage-quality claim |
 | Command-to-capability mapping | Undefined even if `Q-023` and `Q3-009` both resolved | `VehicleCapabilityAgreement`'s performable branch |
 | Coverage editor and map visual QML | Owned by the UI workstream | Only the *display* of a coverage item. See [coverage-mission-contract.md § 3](coverage-mission-contract.md#3-the-two-map-visual-seams) |

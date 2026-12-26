@@ -115,6 +115,8 @@ set(AERORA_MISSION_DIR ${CMAKE_CURRENT_LIST_DIR})
 set(AERORA_MISSION_SOURCES
     ${AERORA_MISSION_DIR}/AeroraMissionBridge.cc
     ${AERORA_MISSION_DIR}/AeroraMissionBridge.h
+    ${AERORA_MISSION_DIR}/AeroraMissionChecks.cc
+    ${AERORA_MISSION_DIR}/AeroraMissionChecks.h
     ${AERORA_MISSION_DIR}/AeroraMissionExtension.cc
     ${AERORA_MISSION_DIR}/AeroraMissionExtension.h
     ${AERORA_MISSION_DIR}/AeroraMissionIndex.cc

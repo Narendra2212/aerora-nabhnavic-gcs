@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QtCore/QList>
+#include <QtPositioning/QGeoCoordinate>
 
 #include "AeroraMissionIndex.h"
 #include "AeroraMissionSnapshot.h"
@@ -16,12 +17,12 @@
 ///
 /// ### What this class refuses to do
 ///
-/// It invents no threshold. There is no spacing minimum, no altitude floor or ceiling, no geofence
-/// rule, no turn-radius limit and no battery-margin calculation anywhere in it. Those are product
-/// and airframe decisions; a check against a guessed number would hand an operator a confident
-/// verdict derived from nothing, which is worse than reporting that the check could not run.
-/// `AeroraMissionCheck::GeometryLimits` is therefore always `NotPerformed`, with
-/// `NoApprovedOperatingLimits` as the reason.
+/// It invents no threshold. There is no spacing minimum, no turn-radius limit and no battery-margin
+/// calculation anywhere in it. Those are product and airframe decisions; a check against a guessed
+/// number would hand an operator a confident verdict derived from nothing, which is worse than
+/// reporting that the check could not run. `AeroraMissionCheck::GeometryLimits` is therefore always
+/// `NotPerformed`, with `NoApprovedOperatingLimits` as the reason. The height and distance limits
+/// are the operator's own, passed in, and their checks do not run while they are not set.
 ///
 /// It also decides nothing. The report is a report: nothing here blocks a save, an upload or a
 /// flight, and nothing here is on a command path.
@@ -40,6 +41,10 @@
 /// \li `ResumeCompatibility` — `MissionManager::generateResumeMission()` scans the whole mission
 ///     and **refuses outright** on any `MAV_CMD_DO_JUMP` (`MissionManager.cc:84-86`), so a mission
 ///     containing one cannot be resumed at all.
+///
+/// \li `MaximumHeight`, `MaximumDistance` — every item the aircraft flies to, measured from home. The
+///     legs between items are straight, so no point on one is further out than its ends. A circle
+///     flown around an item reaches beyond it by its radius, which is not counted.
 ///
 /// The remaining four checks are named and reported as `NotPerformed`. See validate().
 class AeroraMissionValidator
@@ -80,6 +85,13 @@ public:
         /// Whether the firmware takes a home item at index 0, from
         /// `FirmwarePlugin::sendHomePositionToVehicle()`.
         bool firmwareTakesHomeItem = true;
+
+        /// Where the limits are measured from. The altitude is above mean sea level.
+        QGeoCoordinate home;
+
+        /// The operator's limits. Zero means not set.
+        double maximumHeightMeters = 0.0;
+        double maximumDistanceMeters = 0.0;
     };
 
     /// Runs every named check against @a inputs.
@@ -99,7 +111,7 @@ public:
     ///     nothing to check a command against.
     /// \li `VehicleCapabilityAgreement` (`Q3-009`, `Q-023`) — no capability is reported, and no
     ///     command-to-capability mapping is defined even if one were.
-    /// \li `GeometryLimits` (product decision) — no operating limit is approved.
+    /// \li `GeometryLimits` (product decision) — no spacing or turn-radius limit is approved.
     ///
     /// `MissionCommandSupport` is the one of those four with a working performable branch: supply
     /// a declared set and it runs. The other three have no implementable branch yet, and none is
@@ -116,6 +128,9 @@ private:
     [[nodiscard]] static AeroraMissionCheck _checkMissionCommandSupport(const Inputs &inputs);
     [[nodiscard]] static AeroraMissionCheck _checkVehicleCapabilityAgreement(const Inputs &inputs);
     [[nodiscard]] static AeroraMissionCheck _checkGeometryLimits(const Inputs &inputs);
+
+    [[nodiscard]] static AeroraMissionCheck _checkMaximumHeight(const Inputs& inputs);
+    [[nodiscard]] static AeroraMissionCheck _checkMaximumDistance(const Inputs& inputs);
 
     /// @return The reason a per-item check cannot examine @a inputs, or
     ///         `AeroraMissionCheck::NothingMissing` when it can.

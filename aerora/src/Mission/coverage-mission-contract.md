@@ -316,7 +316,7 @@ Per `P7-CHK-004`, a check that could not be evaluated blocks nothing on its own.
 `kNotPerformedBlocksOperation = false` pins that as an assertable constant rather than a
 convention.
 
-### The nine named checks
+### The eleven named checks
 
 Every check appears in every report, in enum order, whether or not it ran. An omitted check is
 indistinguishable from a passed one.
@@ -331,10 +331,12 @@ indistinguishable from a passed one.
 | `ResumeStateCarryForward` | No — `Q-023` | Omissions can be enumerated; classifying which ones matter needs the payload command set |
 | `MissionCommandSupport` | **Branch exists** — `Q-023` | Runs as soon as a command set is declared. Unperformable today because none is |
 | `VehicleCapabilityAgreement` | No — `Q3-009` + `Q-023` | No capability is reported, and no command-to-capability mapping is defined |
-| `GeometryLimits` | No — product | No spacing, altitude, geofence or turn-radius limit is approved |
+| `GeometryLimits` | No — product | No spacing or turn-radius limit is approved |
+| `MaximumHeight` | **When the operator sets a limit** | The operator's `maxMissionHeight`, measured above home |
+| `MaximumDistance` | **When the operator sets a limit** | The operator's `maxMissionDistance`, measured over the ground from home |
 
-Five run. Four report why they cannot. `MissionCommandSupport` is the one of the four with a real
-performable branch, which is what makes the gate itself testable rather than a stub.
+Five always run. The last two run once the operator sets a limit. The other four report why they
+cannot. `MissionCommandSupport` is the one of the four with a real performable branch, which is what makes the gate itself testable rather than a stub.
 
 ### No threshold is invented
 
@@ -347,8 +349,8 @@ constexpr double kLongitudeLimitDegrees = 180.0;
 ```
 
 A coordinate outside those is not a marginal mission; it is a value that cannot be a position on
-the Earth. There is no spacing minimum, no altitude floor or ceiling, no geofence margin, no turn
-radius and no consumable budget anywhere in the file.
+the Earth. There is no spacing minimum, no altitude floor, no turn radius and no consumable budget
+anywhere in the file, and the height and distance limits come only from the operator.
 
 ### What a coverage item will add to validation
 

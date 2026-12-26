@@ -2781,6 +2781,18 @@
       "reason": "an enumerator of the overlay's own state model, which is Verified_Infrastructure rather than a value a Gate settles"
     },
     {
+      "symbol": "AeroraMissionCheck::MaximumDistance",
+      "kind": "enumerator",
+      "gate": "none",
+      "reason": "an enumerator of the overlay's own state model, which is Verified_Infrastructure rather than a value a Gate settles"
+    },
+    {
+      "symbol": "AeroraMissionCheck::MaximumHeight",
+      "kind": "enumerator",
+      "gate": "none",
+      "reason": "an enumerator of the overlay's own state model, which is Verified_Infrastructure rather than a value a Gate settles"
+    },
+    {
       "symbol": "AeroraMissionCheck::MissionCommandSupport",
       "kind": "enumerator",
       "gate": "none",
@@ -2823,6 +2835,12 @@
       "reason": "an enumerator of the overlay's own state model, which is Verified_Infrastructure rather than a value a Gate settles"
     },
     {
+      "symbol": "AeroraMissionCheck::NoHomePosition",
+      "kind": "enumerator",
+      "gate": "none",
+      "reason": "an enumerator of the overlay's own state model, which is Verified_Infrastructure rather than a value a Gate settles"
+    },
+    {
       "symbol": "AeroraMissionCheck::NoReportedCapability",
       "kind": "enumerator",
       "gate": "none",
@@ -2853,6 +2871,12 @@
       "reason": "an enumerator of the overlay's own state model, which is Verified_Infrastructure rather than a value a Gate settles"
     },
     {
+      "symbol": "AeroraMissionCheck::PositionNotComparable",
+      "kind": "enumerator",
+      "gate": "none",
+      "reason": "an enumerator of the overlay's own state model, which is Verified_Infrastructure rather than a value a Gate settles"
+    },
+    {
       "symbol": "AeroraMissionCheck::ResumeCompatibility",
       "kind": "enumerator",
       "gate": "none",
@@ -2875,6 +2899,12 @@
       "kind": "enumerator",
       "gate": "none",
       "reason": "an enumerator of the overlay's own state model, which is Verified_Infrastructure rather than a value a Gate settles"
+    },
+    {
+      "symbol": "AeroraMissionChecks::kServiceName",
+      "kind": "registryKey",
+      "gate": "none",
+      "reason": "a service-registry or lookup key owned by the module that publishes it, never sent, parsed or matched against a MAVLink field"
     },
     {
       "symbol": "AeroraMissionIndex::PlanViewSelection",

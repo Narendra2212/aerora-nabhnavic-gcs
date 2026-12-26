@@ -8,6 +8,7 @@
 #include "AeroraVehicleServices.h"
 
 class AeroraDualPowerConfiguration;
+class AeroraMissionChecks;
 class AeroraMissionObserver;
 class AeroraPayloadModel;
 class AeroraPowerModel;
@@ -90,6 +91,7 @@ class AeroraVehicleUiContext : public QObject
     QML_SINGLETON
 
     Q_MOC_INCLUDE("AeroraDualPowerConfiguration.h")
+    Q_MOC_INCLUDE("AeroraMissionChecks.h")
     Q_MOC_INCLUDE("AeroraMissionObserver.h")
     Q_MOC_INCLUDE("AeroraPayloadModel.h")
     Q_MOC_INCLUDE("AeroraPowerModel.h")
@@ -104,6 +106,7 @@ class AeroraVehicleUiContext : public QObject
     Q_PROPERTY(AeroraPowerModel *power READ power NOTIFY servicesChanged)
     Q_PROPERTY(AeroraDualPowerConfiguration* dualPower READ dualPower NOTIFY servicesChanged)
     Q_PROPERTY(AeroraMissionObserver *mission READ mission NOTIFY servicesChanged)
+    Q_PROPERTY(AeroraMissionChecks* missionChecks READ missionChecks NOTIFY servicesChanged)
 
     Q_PROPERTY(AeroraVehicleServices::Classification classification READ classification NOTIFY classificationChanged)
     Q_PROPERTY(QString productProfileId READ productProfileId NOTIFY productProfileChanged)
@@ -139,6 +142,9 @@ public:
 
     /// The active vehicle's mission observer, or nullptr. The observer has no command API.
     [[nodiscard]] AeroraMissionObserver *mission() const;
+
+    /// The checks of the plan and of the active vehicle's mission, or nullptr. They report and block nothing.
+    [[nodiscard]] AeroraMissionChecks* missionChecks() const;
 
     /// How much is known about whether the active vehicle is Aerora hardware.
     ///

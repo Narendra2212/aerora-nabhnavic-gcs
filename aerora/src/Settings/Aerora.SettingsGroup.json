@@ -34,6 +34,28 @@
             "default": 0,
             "label": "Aircraft report interval",
             "keywords": "freshness,stale,interval,telemetry,paint,spray,tether"
+        },
+        {
+            "name": "maxMissionHeight",
+            "shortDesc": "Highest a mission may go above home. A mission that goes higher is reported, but not blocked. 0 means not set.",
+            "type": "double",
+            "units": "vertical m",
+            "min": 0,
+            "decimalPlaces": 1,
+            "default": 0,
+            "label": "Maximum mission height",
+            "keywords": "mission,limit,height,altitude,maximum"
+        },
+        {
+            "name": "maxMissionDistance",
+            "shortDesc": "Furthest a mission may go from home, measured over the ground. A mission that goes further is reported, but not blocked. 0 means not set.",
+            "type": "double",
+            "units": "m",
+            "min": 0,
+            "decimalPlaces": 1,
+            "default": 0,
+            "label": "Maximum distance from home",
+            "keywords": "mission,limit,distance,range,home,maximum"
         }
     ]
 }

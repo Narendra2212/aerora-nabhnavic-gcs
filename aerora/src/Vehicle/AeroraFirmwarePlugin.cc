@@ -15,6 +15,7 @@
 #include "AeroraFirmwareClaim.h"
 #include "AeroraFreshness.h"
 #include "AeroraMissionBridge.h"
+#include "AeroraMissionChecks.h"
 #include "AeroraNamedValueFactGroup.h"
 #include "AeroraPayloadModel.h"
 #include "AeroraPowerModel.h"
@@ -152,6 +153,38 @@ void followUpdateIntervalSetting(AeroraFreshness* freshness)
     Fact* const fact = settings->systemUpdateInterval();
     (void) QObject::connect(fact, &Fact::rawValueChanged, freshness, apply);
     apply(fact->rawValue());
+}
+
+/// Attaches the mission checks, which follow the operator's limits and the aircraft's home position.
+void attachMissionChecks(AeroraVehicleServices* services, Vehicle* vehicle)
+{
+    AeroraMissionObserver* const observer = AeroraMissionBridge::observerFor(vehicle);
+    if (!observer) {
+        return;
+    }
+
+    auto* const checks = new AeroraMissionChecks(observer, vehicle->firmwarePlugin()->sendHomePositionToVehicle());
+    if (!attachOrDelete(services, AeroraMissionChecks::kServiceName, checks)) {
+        return;
+    }
+
+    (void) QObject::connect(vehicle, &Vehicle::homePositionChanged, checks, &AeroraMissionChecks::setVehicleHome);
+    checks->setVehicleHome(vehicle->homePosition());
+
+    if (auto* const settings = qobject_cast<AeroraSettings*>(
+            SettingsManager::instance()->value(QStringLiteral("aeroraSettings")).value<QObject*>())) {
+        const auto applyHeight = [checks](const QVariant& meters) { checks->setMaximumHeight(meters.toDouble()); };
+        const auto applyDistance = [checks](const QVariant& meters) { checks->setMaximumDistance(meters.toDouble()); };
+        (void) QObject::connect(settings->maxMissionHeight(), &Fact::rawValueChanged, checks, applyHeight);
+        (void) QObject::connect(settings->maxMissionDistance(), &Fact::rawValueChanged, checks, applyDistance);
+        applyHeight(settings->maxMissionHeight()->rawValue());
+        applyDistance(settings->maxMissionDistance()->rawValue());
+    }
+
+    (void) QObject::connect(checks, &AeroraMissionChecks::vehicleMissionOverLimit, checks, [](const QString& problems) {
+        QGC::showAppMessage(
+            AeroraFirmwarePlugin::tr("The mission on the aircraft goes over your limits.\n%1").arg(problems));
+    });
 }
 
 /// The registrar is stack-local, and that is the whole of its required lifetime. The contract on
@@ -298,6 +331,7 @@ void AeroraFirmwarePlugin::attachDomainServices(AeroraVehicleServices *services)
         // The bridge attaches its own observer under its own service name and parents itself to
         // that observer, so nothing here owns it.
         (void) AeroraMissionBridge::attachTo(vehicle);
+        attachMissionChecks(services, vehicle);
 
         // Published last so every module composed above has already had its chance to register a
         // group. Publication seals the set, and sealing is one-way.

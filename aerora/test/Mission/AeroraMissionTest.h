@@ -46,6 +46,10 @@ private slots:
     void _validationPassesWithGapsOnACleanMission();
     void _validationFailures_data();
     void _validationFailures();
+    void _limitsAreMeasuredFromHome_data();
+    void _limitsAreMeasuredFromHome();
+    void _aLimitNeverPassesOnAnItemItCouldNotMeasure();
+    void _missionChecksFollowTheLimitsAndTheMission();
     void _missionCommandSupportRunsOnlyWithADeclaredSet();
     void _resumeCarryForwardWithholdsItsVerdict();
     void _validationConsumesASnapshotBuiltFromRealMissionItems();
