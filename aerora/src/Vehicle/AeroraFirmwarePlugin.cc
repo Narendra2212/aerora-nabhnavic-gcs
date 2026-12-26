@@ -81,6 +81,13 @@ void publishTelemetry(Vehicle *vehicle, AeroraTelemetrySet *telemetrySet)
 AeroraFirmwarePlugin::AeroraFirmwarePlugin(QObject *parent)
     : FirmwarePlugin(parent)
 {
+    // Display only: flightModes() stays empty, so no mode change can be requested. A number missing here keeps
+    // the base class's "Custom:0x.." text, so it is never shown as one of these three.
+    _setModeEnumToModeStringMapping({
+        {kManualMode, tr("Manual")},
+        {kAutonomousMode, tr("Autonomous")},
+        {kHybridMode, tr("Hybrid")},
+    });
 }
 
 AeroraFirmwarePlugin::~AeroraFirmwarePlugin() = default;

@@ -2600,6 +2600,24 @@
       "reason": "a declared constant of the overlay's own implementation; the guards among these are recorded in the guard registry and the rest carry no contract"
     },
     {
+      "symbol": "AeroraFirmwarePlugin::kAutonomousMode",
+      "kind": "constant",
+      "gate": "none",
+      "reason": "a heartbeat custom_mode value the station only displays, taken from the sentinels the command-authority ICD records as observed; it is Q-007's flight-mode question, which no Gate holds"
+    },
+    {
+      "symbol": "AeroraFirmwarePlugin::kHybridMode",
+      "kind": "constant",
+      "gate": "none",
+      "reason": "a heartbeat custom_mode value the station only displays, taken from the sentinels the command-authority ICD records as observed; it is Q-007's flight-mode question, which no Gate holds"
+    },
+    {
+      "symbol": "AeroraFirmwarePlugin::kManualMode",
+      "kind": "constant",
+      "gate": "none",
+      "reason": "a heartbeat custom_mode value the station only displays, taken from the sentinels the command-authority ICD records as observed; it is Q-007's flight-mode question, which no Gate holds"
+    },
+    {
       "symbol": "AeroraFleetTransmissionOutcome::Delivered",
       "kind": "enumerator",
       "gate": "none",

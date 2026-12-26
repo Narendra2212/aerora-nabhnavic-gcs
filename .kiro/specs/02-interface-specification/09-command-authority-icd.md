@@ -56,6 +56,11 @@ They are different axes and are kept in different Facts. Whether they map one-to
 and treating them as one concept would put a conflated value into the display, the log schema and
 the audit trail simultaneously. That hazard is R-028.
 
+**Decided on 2026-12-26, for display only.** The owner left the numbers to engineering, which chose the
+three above as the heartbeat `custom_mode` values. The ground station shows 100, 101 and 102 as Manual,
+Autonomous and Hybrid, and any other number as unrecognised. It infers no authority from them and sends no
+mode change. The flight controller has to send these numbers, and that is not yet confirmed on hardware.
+
 ## The eight-state command model
 
 Mandated by the Phase 2 directive and preserved.

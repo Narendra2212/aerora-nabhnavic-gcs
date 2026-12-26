@@ -28,6 +28,7 @@ private slots:
     void _capabilityClearReturnsToNotEvidenced();
     void _classificationIsNeverInferredFromCapabilities();
     void _firmwarePluginKeepsBaseClassSafeDefaults();
+    void _firmwarePluginNamesTheThreeOperatingModes();
     void _factoryRegistersItselfAndClaimsOneFirmwareClass();
     void _productProfileResolutionRefusesAmbiguity();
     void _serviceAttachmentIsTheSingleMechanism();
