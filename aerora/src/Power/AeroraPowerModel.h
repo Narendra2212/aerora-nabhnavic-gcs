@@ -1,5 +1,8 @@
 #pragma once
 
+
+> **Owner correction (2026-12-31; current design truth):** Ground tether supply is 800 V DC, converted onboard to approximately 48–50 V. Any 480 V statement in a signed or historical record remains unchanged as historical evidence and is superseded for current design by this correction. The tether carries power only; no communication runs through it. The flight controller must display only aircraft-reported values and must not imply that it senses the 800 V domain unless an actual telemetry producer is defined and verified.
+
 #include <QtCore/QList>
 #include <QtCore/QLoggingCategory>
 #include <QtCore/QMap>
@@ -26,7 +29,7 @@ class AeroraFreshness;
 ///
 /// \code
 /// TETHER CONFIGURATION
-///   480 V DC from the ground  →  tether  →  onboard DC-DC stage  →  48 V aircraft domain
+///   800 V DC from the ground  →  tether  →  onboard DC-DC stage  →  approximately 48–50 V aircraft domain
 ///
 /// BATTERY CONFIGURATION
 ///   onboard battery  →  aircraft power domain
