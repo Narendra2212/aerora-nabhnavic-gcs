@@ -24,10 +24,10 @@ branch or a release build. The timeout remains unresolved.
 
 ## Evidence sources
 
-- [Product completion plan](../../.kiro/specs/05-product-completion/00-README.md)
-- [Screen inventory](../../.kiro/specs/05-product-completion/03-gui-information-architecture-and-screens.md)
-- [Requirement traceability](../../.kiro/specs/05-product-completion/06-requirements-to-test-traceability.md)
-- [Hardware evidence matrix](../../.kiro/specs/01-aerora-architecture/hardware-firmware-evidence-matrix.md)
+- [Product completion plan](https://github.com/Narendra2212/aerora-nabhnavic-gcs/blob/bbd20abaf28ada1be70db3282f74b800c26d56a9/.kiro/specs/05-product-completion/00-README.md)
+- [Screen inventory](https://github.com/Narendra2212/aerora-nabhnavic-gcs/blob/bbd20abaf28ada1be70db3282f74b800c26d56a9/.kiro/specs/05-product-completion/03-gui-information-architecture-and-screens.md)
+- [Requirement traceability](https://github.com/Narendra2212/aerora-nabhnavic-gcs/blob/bbd20abaf28ada1be70db3282f74b800c26d56a9/.kiro/specs/05-product-completion/06-requirements-to-test-traceability.md)
+- [Hardware evidence matrix](https://github.com/Narendra2212/aerora-nabhnavic-gcs/blob/bbd20abaf28ada1be70db3282f74b800c26d56a9/.kiro/specs/01-aerora-architecture/hardware-firmware-evidence-matrix.md)
 
 The source inventory and historical reports contain statements from different
 development stages. Use current execution records and configuration-specific
