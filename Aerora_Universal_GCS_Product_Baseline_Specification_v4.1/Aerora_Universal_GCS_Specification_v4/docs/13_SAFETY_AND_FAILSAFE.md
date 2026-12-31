@@ -66,9 +66,11 @@ Final vehicle failsafe behavior is intentionally **deferred**. The next authorit
 
 ## Power-related safety boundary
 
-The tethered configuration introduces a 480 V ground power source and an onboard conversion stage to 48 V. The GCS shall not be treated as the safety controller for high-voltage isolation, converter protection, grounding, connector interlock or tether electrical fault protection. Those functions belong to the electrical/power-system design and its local protection mechanisms. The GCS may display validated power-system status and faults.
+The tethered configuration introduces a 800 V ground power source and an onboard conversion stage to 48 V. The GCS shall not be treated as the safety controller for high-voltage isolation, converter protection, grounding, connector interlock or tether electrical fault protection. Those functions belong to the electrical/power-system design and its local protection mechanisms. The GCS may display validated power-system status and faults.
 
 
 ## Product baseline cross-reference
 
 This document shall be interpreted against `docs/46_PRODUCT_BASELINE_ANALYSIS.md`, which records the uploaded FC schematic, PCB and Simulink evidence. Where the uploaded firmware model contains a `PLACEHOLDER`, `PENDING`, or `NOT YET INTEGRATED` statement, this specification treats the item as unresolved engineering work rather than a verified capability.
+
+> **Owner correction (2026-12-31):** Current design uses an 800 V DC ground supply, converted onboard to approximately 48–50 V. Battery is 14S4P, 20 Ah. The tether carries power only; aircraft telemetry/commands use SX1262 LoRa at 865–867 MHz and the pilot's RC link is direct and separate. No Wi-Fi is present on the flight controller. Signed/historical artifacts are not rewritten; see [owner alignment proposal](../../../../.kiro/specs/05-product-completion/17-owner-aircraft-gcs-alignment-proposal.md) for correction handling and approval requirements.
