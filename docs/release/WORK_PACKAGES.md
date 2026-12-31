@@ -1,6 +1,6 @@
 # Aerora readiness work packages
 
-This tracker follows the [Phase 7 specifications](../../.kiro/specs/05-product-completion/00-README.md).
+This tracker follows the [Phase 7 specifications](https://github.com/Narendra2212/aerora-nabhnavic-gcs/blob/bbd20abaf28ada1be70db3282f74b800c26d56a9/.kiro/specs/05-product-completion/00-README.md).
 Use the existing requirement IDs and decision register for feature-level details.
 The owners below are functions awaiting named assignments.
 
@@ -31,7 +31,7 @@ Exit evidence - approved configuration and requirement scope.
 
 **Owner** Aircraft integration
 
-- [ ] Review the [hardware evidence matrix](../../.kiro/specs/01-aerora-architecture/hardware-firmware-evidence-matrix.md).
+- [ ] Review the [hardware evidence matrix](https://github.com/Narendra2212/aerora-nabhnavic-gcs/blob/bbd20abaf28ada1be70db3282f74b800c26d56a9/.kiro/specs/01-aerora-architecture/hardware-firmware-evidence-matrix.md).
 - [ ] Obtain versioned interface definitions and confirm field meanings with firmware owners.
 - [ ] Record evidence for timing, availability and supported capabilities.
 - [ ] Track unresolved assumptions with owners and review dates.
@@ -54,7 +54,7 @@ Exit evidence - requirement-linked automated results and documented limitations.
 
 **Owner** UI engineering and human factors
 
-- [ ] Prioritize mandatory workflows using the [screen inventory](../../.kiro/specs/05-product-completion/03-gui-information-architecture-and-screens.md).
+- [ ] Prioritize mandatory workflows using the [screen inventory](https://github.com/Narendra2212/aerora-nabhnavic-gcs/blob/bbd20abaf28ada1be70db3282f74b800c26d56a9/.kiro/specs/05-product-completion/03-gui-information-architecture-and-screens.md).
 - [ ] Implement missing views only where the underlying data contract is defined.
 - [ ] Test empty, disconnected, stale and error states on supported displays.
 - [ ] Record operator usability findings and resolve release blockers.
