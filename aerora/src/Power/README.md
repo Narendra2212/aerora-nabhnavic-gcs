@@ -1,5 +1,8 @@
 # Aerora Power Abstraction (`M-Power`)
 
+
+> **Owner correction (2026-12-31; current design truth):** Ground tether supply is 800 V DC, converted onboard to approximately 48–50 V. Any 480 V statement in a signed or historical record remains unchanged as historical evidence and is superseded for current design by this correction. The tether carries power only; no communication runs through it. The flight controller must display only aircraft-reported values and must not imply that it senses the 800 V domain unless an actual telemetry producer is defined and verified.
+
 A configuration and state model for a dual-source aircraft, and a list of behaviours this module
 refuses to implement because no evidence supports them.
 
@@ -16,7 +19,7 @@ Two physical **operating configurations**, from baseline 49:
 
 ```text
 TETHER CONFIGURATION
-  480 V DC from the ground  →  tether  →  onboard DC-DC stage  →  48 V aircraft domain
+  800 V DC from the ground  →  tether  →  onboard DC-DC stage  →  approximately 48–50 V aircraft domain
 
 BATTERY CONFIGURATION
   onboard battery  →  aircraft power domain
@@ -25,15 +28,15 @@ BATTERY CONFIGURATION
 | Element | Evidence | Status |
 | --- | --- | --- |
 | Dual-power requirement, two physical configurations | `BASELINE-ASSERTED` | `CONFIRMED` |
-| 480 V DC tether input, specified at product level | `BASELINE-ASSERTED` | `CONFIRMED` |
-| Onboard conversion to a 48 V domain | `BASELINE-ASSERTED` | `CONFIRMED` |
+| 800 V DC tether input, specified at product level | `BASELINE-ASSERTED` | `CONFIRMED` |
+| Onboard conversion to a approximately 48–50 V aircraft domain | `BASELINE-ASSERTED` | `CONFIRMED` |
 | Dual tether and battery input connectors | `ARTIFACT-OBSERVED` — schematic | `CONFIRMED` |
 | Current and power monitoring hardware | `ARTIFACT-OBSERVED` — schematic | `CONFIRMED` |
 | Converter topology, source arbitration, diode-OR behaviour, tether-loss detection, transition transients | **Explicitly not proven by the schematic** — baseline 49's own words | `OPEN` |
 
 ### What the confirmed rows do not establish
 
-The 480 V figure is an architectural fact about the aircraft. It establishes **nothing** about
+The 800 V figure is an architectural fact about the aircraft. It establishes **nothing** about
 minimum tether voltage, maximum current, DC-DC efficiency, thermal limits, allowable voltage drop,
 a transition threshold, or emergency behaviour. None of those exists in this module, and
 `AeroraPowerModel::kDefinedThresholdCount` is pinned at zero so none can be added quietly.
@@ -257,7 +260,7 @@ them.
 | Transition threshold, hysteresis, timeout, failover timing | `OPEN` — Q-026 | Power-system design, then bench verification |
 | Low / critical / empty battery thresholds | Not Aerora's to define | QGroundControl's existing battery handling and the FC protocol. No Aerora threshold layer exists or is wanted |
 | Power state, fault, degraded-mode and converter-state enumerations | `OPEN` — Q-024 | The power architecture being frozen, then the dialect |
-| High-voltage domain voltage and current ranges | `OPEN` — Q3-007 | Whether the 480 V domain is reported to the ground station at all is an unresolved conflict between baselines 49 and 13 |
+| High-voltage domain voltage and current ranges | `OPEN` — Q3-007 | Whether the 800 V domain is reported to the ground station at all is an unresolved conflict between baselines 49 and 13 |
 | Per-class staleness thresholds | `OPEN` — Q-036 | Message rates, which are not evidenced anywhere |
 | Emergency electrical behaviour | `OPEN` | Power-system design; baseline 13 excludes the ground station from this entirely |
 
