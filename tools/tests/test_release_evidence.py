@@ -72,5 +72,6 @@ class ReleaseEvidenceTest(unittest.TestCase):
             any("must match" in error for error in check_manifest(self.manifest, self.root))
         )
 
+
 if __name__ == "__main__":
     unittest.main()
