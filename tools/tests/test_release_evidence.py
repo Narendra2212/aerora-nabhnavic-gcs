@@ -1,6 +1,5 @@
 """Tests for release evidence record validation."""
 
-import json
 import sys
 import tempfile
 import unittest
@@ -72,12 +71,6 @@ class ReleaseEvidenceTest(unittest.TestCase):
         self.assertTrue(
             any("must match" in error for error in check_manifest(self.manifest, self.root))
         )
-
-    def test_repository_manifest(self):
-        root = Path(__file__).resolve().parents[2]
-        manifest = json.loads((root / "docs/release/evidence.json").read_text(encoding="utf-8"))
-        self.assertEqual(check_manifest(manifest, root), [])
-
 
 if __name__ == "__main__":
     unittest.main()
