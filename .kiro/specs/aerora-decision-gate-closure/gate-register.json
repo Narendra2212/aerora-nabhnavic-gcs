@@ -3833,16 +3833,10 @@
   ],
   "linkProfiles": [
     {
-      "linkClass": "lora-wifi",
+      "linkClass": "lora",
       "parameters": {},
       "heldBy": "Q-015",
-      "revision": "r1-lora-wifi-merged"
-    },
-    {
-      "linkClass": "tether",
-      "parameters": {},
-      "heldBy": "Q-015",
-      "revision": "r0-values-absent"
+      "revision": "r2-owner-proposed-unsigned"
     }
   ],
   "overlayEdits": [

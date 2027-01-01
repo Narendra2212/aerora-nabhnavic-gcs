@@ -9,10 +9,10 @@ what it does not, and one mismatch it exposes.
 | Item | Status |
 | --- | --- |
 | This document | `PROPOSED` — owner-answered, unsigned |
-| `lora-wifi` as one Link_Class | **Applied** to the register's `linkProfiles`, revision `r1-lora-wifi-merged` |
+| `lora` as the sole GCS communication Link_Class | **Proposed unsigned** in `linkProfiles`, revision `r2-owner-proposed-unsigned` |
 | `rc` as a Link_Class | **Deliberately not added.** Section 2 |
 | Routing principle | **Capability-based**, owner-stated. Section 3 |
-| Link_Class parameter values | Still held by `Q-015`, unchanged. Both profiles carry empty parameters |
+| Link_Class parameter values | Still held by `Q-015`, unchanged. The proposed profile carry empty parameters |
 | Whether the RC path traverses the ground station | **Decided: it does not.** Section 5 gives the engineering reasoning |
 | Manual authority on ground-station link loss | **A contradiction in signed content.** Section 6, and it is the serious finding here |
 | New Contract_Values introduced | **None.** No throughput, latency, rate or numeric link identifier is authored here |
@@ -20,15 +20,14 @@ what it does not, and one mismatch it exposes.
 
 ## 1. The collapse
 
-The register recorded `lora`, `wifi` and `tether`. It now records `lora-wifi` and `tether`.
+The current proposed register records `lora` only. `wifi` is not an aircraft link, and `tether` is power-only rather than a communication link.
 
-Two classes where there were three, because the owner states the LoRa and WiFi paths are one module
-and one class rather than two. `linkClass` is a non-empty string and not an enumeration precisely so
+The class set is reduced to one GCS telemetry/command link because the owner confirms there is no aircraft Wi-Fi and the tether carries no communication. `linkClass` is a non-empty string and not an enumeration precisely so
 the set can move without a schema change, and nothing outside the `linkProfiles` block references a
 class, so the collapse is self-contained. `link-profile` confirms one profile per class in both
 directions.
 
-The parameter values are untouched. Both profiles carry `{}` and name `Q-015`, which is the recorded
+The parameter values are untouched. The proposed profile carries `{}` and names `Q-015`, which is the recorded
 state of a Link_Class whose figures are unsettled; merging two classes settles the set, not the
 numbers.
 
@@ -47,8 +46,7 @@ This is a distinction about what the block is for, not a judgement that the RC p
 
 ## 3. Capability-based routing
 
-The owner's principle: traffic balances across the links in both directions according to the
-capability of each.
+The owner's principle: GCS telemetry and command traffic use LoRa; manual RC control stays on the pilot's direct RC path.
 
 That is the principle the overlay already implements for telemetry, which is worth recording because
 it means nothing new is being invented — the Link_Profile to Telemetry_Tier derivation *is*
@@ -60,10 +58,10 @@ routing resolves to exactly one carrier per class today:
 | Class | Carrier | Why it is the only one |
 | --- | --- | --- |
 | manual-control | RC path | The `manual-control-latency` hazard forbids sticks traversing the station, and `DG-ROL` records no manual-control seam, so the station cannot originate the class at all |
-| command | `lora-wifi` | An RC transmitter sends channels, not `COMMAND_LONG` |
-| parameter | `lora-wifi` | Same |
-| mission | `lora-wifi` | Same |
-| payload | `lora-wifi` | Same |
+| command | `lora` | An RC transmitter sends channels, not `COMMAND_LONG` |
+| parameter | `lora` | Same |
+| mission | `lora` | Same |
+| payload | `lora` | Same |
 
 **No tie-break is required, and that is the useful result.** Capability-based routing only needs an
 arbitration rule where two links are capable of the same class, and no class here has two permitted
@@ -71,7 +69,7 @@ carriers. The co-equal authority problem does not arise from this routing — it
 giving the station a manual-control seam, which two separate recorded decisions already forbid.
 
 Capability here means *permitted* capability rather than physical capability. A MAVLink
-`MANUAL_CONTROL` message is physically carriable over `lora-wifi`; what makes `lora-wifi` not a
+`MANUAL_CONTROL` message is physically carriable over `lora`; what makes `lora` not a
 carrier for the class is the hazard and the absent seam, not the radio.
 
 ## 4. Three taxonomies, which are not the same set
@@ -81,9 +79,9 @@ documentation defect.
 
 | Axis | Values | Question it answers | Owner |
 | --- | --- | --- | --- |
-| Link_Class, register | `lora-wifi`, `tether` | How much telemetry can this class sustain | `Q-015` for the values |
+| Link_Class, register | `lora`, `tether` | How much telemetry can this class sustain | `Q-015` for the values |
 | Firmware link state | LoRa, 2.4 GHz frequency-hopping, 433 MHz, all-stale — "four values evidenced in the model" | Which radio is the **vehicle** hearing | Firmware |
-| Operator link mode | `lora-wifi`, `rc`, `lora-wifi + rc` | Which ground link is the **operator** using | Product, stated here |
+| Operator link mode | `lora`, `rc`, `lora + rc` | Which ground link is the **operator** using | Product, stated here |
 
 None of the three matches the others, and the architecture already warns about the asymmetry between
 the first two: the station may hold a link to one radio while the vehicle reports a different radio
@@ -347,3 +345,8 @@ fact group carries the values; `IF-GPU-008` keeps the reverse path prohibited. I
 same signals are guidance to the pilot rather than instructions to the aircraft, which is a
 presentation difference and not an interface one — the station displays what is reported and
 originates nothing.
+
+
+## Owner correction and approval status (2026-12-31)
+
+This document remains **PROPOSED — unsigned**. The active register change is a proposal, not a gate closure. The tether is power-only and is intentionally absent from `linkProfiles`; `lora` is the only proposed GCS communication profile. The SX1262 operating band is 865–867 MHz per owner statement. No Wi-Fi path or RC-through-GCS path is implied. Profile parameters remain empty until `Q-015` is settled and the applicable gate signing owners approve the evidence.
