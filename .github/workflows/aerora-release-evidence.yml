@@ -1,0 +1,43 @@
+
+name: Aerora Release Evidence
+
+on:
+  push:
+    paths:
+      - 'docs/release/**'
+      - 'tools/check_release_evidence.py'
+      - 'tools/tests/test_release_evidence.py'
+      - '.github/workflows/aerora-release-evidence.yml'
+  pull_request:
+    paths:
+      - 'docs/release/**'
+      - 'tools/check_release_evidence.py'
+      - 'tools/tests/test_release_evidence.py'
+      - '.github/workflows/aerora-release-evidence.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  evidence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: step-security/harden-runner@v2
+        with:
+          egress-policy: audit
+
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - name: Check evidence record structure
+        run: python tools/check_release_evidence.py
+
+      - name: Test evidence validation
+        run: python -m unittest discover -s tools/tests -p test_release_evidence.py

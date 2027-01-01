@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "baseline_commit": "bbd20abaf28ada1be70db3282f74b800c26d56a9",
+  "candidate": "Unassigned",
+  "configuration": "Unselected",
+  "gates": {
+    "build": {"status": "pending", "owner": "Release engineering"},
+    "functionality": {"status": "pending", "owner": "Product engineering"},
+    "verification": {"status": "pending", "owner": "Quality assurance"},
+    "integration": {"status": "pending", "owner": "Aircraft integration"},
+    "usability": {"status": "pending", "owner": "Human factors"},
+    "safety": {"status": "pending", "owner": "Independent safety review"},
+    "release": {"status": "pending", "owner": "Release engineering"},
+    "operations": {"status": "pending", "owner": "Operations"}
+  }
+}
