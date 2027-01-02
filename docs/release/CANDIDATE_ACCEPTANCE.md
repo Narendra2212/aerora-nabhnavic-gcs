@@ -6,12 +6,14 @@ This is a working record for the responsible reviewers. All decisions remain pen
 
 | Field | Value |
 | --- | --- |
-| Candidate commit and version | Unassigned |
+| Software candidate commit | [`70d648b3db1c634a902bdfd928c3a9d63e2aa757`](https://github.com/Narendra2212/aerora-nabhnavic-gcs/commit/70d648b3db1c634a902bdfd928c3a9d63e2aa757) |
 | Aircraft configuration and firmware | Unselected |
 | Supported ground platforms | Unassigned |
 | Intended scope and limitations | Pending |
 | Release owner | Unassigned |
 | Evidence location | Pending |
+
+The software snapshot was selected for evaluation. Its aircraft configuration, firmware, supported platforms and release version still require owner confirmation. Selection does not establish qualification or approval.
 
 ## Evidence review
 
