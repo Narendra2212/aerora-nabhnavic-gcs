@@ -3,6 +3,7 @@
 ## Safety architecture
 
 Safety is distributed:
+
 - flight controller local safety
 - payload local safety
 - communication safety
@@ -31,6 +32,7 @@ Safety is distributed:
 ## For every hazard
 
 Document:
+
 1. detection
 2. classification
 3. immediate safe state
@@ -48,6 +50,7 @@ Exact flight responses such as RTL, LAND, HOLD or other behavior must be defined
 The uploaded model already contains multiple safety mechanisms and also explicitly identifies unfinished placeholders. The specification shall treat these as design inputs, not proof of completion.
 
 Important observed paths:
+
 - watchdog fault into disarm logic
 - watchdog fault directly into payload E-stop
 - manual-dominant autonomy blending concept
@@ -67,7 +70,6 @@ Final vehicle failsafe behavior is intentionally **deferred**. The next authorit
 ## Power-related safety boundary
 
 The tethered configuration introduces a 800 V ground power source and an onboard conversion stage to 48 V. The GCS shall not be treated as the safety controller for high-voltage isolation, converter protection, grounding, connector interlock or tether electrical fault protection. Those functions belong to the electrical/power-system design and its local protection mechanisms. The GCS may display validated power-system status and faults.
-
 
 ## Product baseline cross-reference
 
