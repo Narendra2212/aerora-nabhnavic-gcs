@@ -3,6 +3,7 @@
 This tracker follows the [Phase 7 specifications](https://github.com/Narendra2212/aerora-nabhnavic-gcs/blob/bbd20abaf28ada1be70db3282f74b800c26d56a9/.kiro/specs/05-product-completion/00-README.md).
 Use the existing requirement IDs and decision register for feature-level details.
 The owners below are functions awaiting named assignments.
+Use the [candidate acceptance record](CANDIDATE_ACCEPTANCE.md) to collect review evidence and decisions.
 
 ## 1. Establish the baseline
 
@@ -97,3 +98,9 @@ cannot provide flight authorization.
 - [ ] Record final release decisions against the exact candidate in [evidence.json](evidence.json).
 
 Exit evidence - approved release package, operational handover and retained test records.
+
+## PR #14 merge record
+
+- [PR #14](https://github.com/Narendra2212/aerora-nabhnavic-gcs/pull/14) merged into `aerora/phase7-product-completion` as `d01ea38894cd633668e86b56419f1e8f8068c2c3`.
+- The PR head `445fc0ea03de9e03365a12d2f1633aae8de497d9` passed [pre-commit](https://github.com/Narendra2212/aerora-nabhnavic-gcs/actions/runs/53277594197), [Aerora Linux](https://github.com/Narendra2212/aerora-nabhnavic-gcs/actions/runs/53277594236) and [Aerora Windows](https://github.com/Narendra2212/aerora-nabhnavic-gcs/actions/runs/53277594184). These results apply to the PR head.
+- A release candidate and configuration remain unassigned. Candidate-specific verification, operator acceptance and independent safety acceptance remain pending.
