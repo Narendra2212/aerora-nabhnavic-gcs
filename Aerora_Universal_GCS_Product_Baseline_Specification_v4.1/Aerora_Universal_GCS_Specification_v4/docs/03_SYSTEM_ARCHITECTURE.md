@@ -99,6 +99,7 @@ The GCS must show **effective authority** rather than assuming that the operator
 The first product shall support two physical painting configurations:
 
 ### Tethered painting configuration
+
 ```text
 Ground power: 800 V
       |
@@ -119,6 +120,7 @@ Onboard paint tank: DETACHED
 ```
 
 ### Battery painting configuration
+
 ```text
 Onboard battery
       |
@@ -134,7 +136,6 @@ Painting payload / nozzle
 The battery configuration is intended to support complex/remote areas where tether operation is unsuitable. The GCS shall identify the active physical configuration and prevent configuration-specific controls from being presented as available when the required hardware is not detected/declared.
 
 The exact 800 V input electrical form (AC/DC), converter topology/rating, isolation, protection, grounding, connectorization and tether transition behavior remain open until the power subsystem is frozen.
-
 
 ## Product baseline cross-reference
 
