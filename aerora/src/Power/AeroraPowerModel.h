@@ -1,6 +1,5 @@
 #pragma once
 
-
 // **Owner correction (2026-12-31; current design truth):** Ground tether supply is 800 V DC, converted onboard to
 // approximately 48–50 V. Any 480 V statement in a signed or historical record remains unchanged as historical
 // evidence and is superseded for current design by this correction. The tether carries power only; no
@@ -124,20 +123,20 @@ class AeroraPowerModel : public QObject
     QML_ELEMENT
     QML_UNCREATABLE("Attached to a vehicle through AeroraVehicleServices::attachService()")
 
-    Q_PROPERTY(AeroraReportedValue *tetherConfiguration READ tetherConfiguration CONSTANT)
-    Q_PROPERTY(AeroraReportedValue *batteryConfiguration READ batteryConfiguration CONSTANT)
-    Q_PROPERTY(AeroraReportedValue *effectiveState READ effectiveState CONSTANT)
-    Q_PROPERTY(AeroraReportedValue *reportedState READ reportedState CONSTANT)
-    Q_PROPERTY(AeroraReportedValue *sourceTransition READ sourceTransition CONSTANT)
-    Q_PROPERTY(AeroraReportedValue *fault READ fault CONSTANT)
-    Q_PROPERTY(AeroraReportedValue *watchdogEvent READ watchdogEvent CONSTANT)
+    Q_PROPERTY(AeroraReportedValue* tetherConfiguration READ tetherConfiguration CONSTANT)
+    Q_PROPERTY(AeroraReportedValue* batteryConfiguration READ batteryConfiguration CONSTANT)
+    Q_PROPERTY(AeroraReportedValue* effectiveState READ effectiveState CONSTANT)
+    Q_PROPERTY(AeroraReportedValue* reportedState READ reportedState CONSTANT)
+    Q_PROPERTY(AeroraReportedValue* sourceTransition READ sourceTransition CONSTANT)
+    Q_PROPERTY(AeroraReportedValue* fault READ fault CONSTANT)
+    Q_PROPERTY(AeroraReportedValue* watchdogEvent READ watchdogEvent CONSTANT)
 
     Q_PROPERTY(bool extendedSurfacePermitted READ isExtendedSurfacePermitted NOTIFY extendedSurfacePermittedChanged)
 
 public:
     /// The service name this model is attached under, for
     /// \c AeroraVehicleServices::attachService() and \c service().
-    static constexpr const char *kServiceName = "power";
+    static constexpr const char* kServiceName = "power";
 
     /// The ground station initiates no power action.
     ///
@@ -182,9 +181,10 @@ public:
     /// **not** the value set of \c IF-PWR-003's active source (whose enumeration is \c UNKNOWN),
     /// and **not** an arbitration priority. Adding a member would require a third confirmed
     /// physical configuration, not a software decision.
-    enum class Configuration {
-        Tether,  ///< IF-PWR-001 — tether connected or disconnected, as reported
-        Battery, ///< IF-PWR-002 — battery present or absent, as reported
+    enum class Configuration
+    {
+        Tether,   ///< IF-PWR-001 — tether connected or disconnected, as reported
+        Battery,  ///< IF-PWR-002 — battery present or absent, as reported
     };
     Q_ENUM(Configuration)
 
@@ -197,20 +197,19 @@ public:
     ///                     \c isExtendedSurfacePermitted() is permanently false and consumers show
     ///                     the standard QGroundControl battery model only.
     /// \param parent       Owner, conventionally the \c AeroraVehicleServices this is attached to.
-    explicit AeroraPowerModel(AeroraFreshness *freshness,
-                              AeroraVehicleCapabilities *capabilities,
-                              QObject *parent = nullptr);
+    explicit AeroraPowerModel(AeroraFreshness* freshness, AeroraVehicleCapabilities* capabilities,
+                              QObject* parent = nullptr);
     ~AeroraPowerModel() override;
 
     /// Tether connected or disconnected, as reported. \c IF-PWR-001.
     ///
     /// Never inferred from a voltage reading, from the battery configuration, or from traffic
     /// stopping. Unknown until the vehicle says otherwise.
-    [[nodiscard]] AeroraReportedValue *tetherConfiguration() const { return _tetherConfiguration; }
+    [[nodiscard]] AeroraReportedValue* tetherConfiguration() const { return _tetherConfiguration; }
 
     /// Battery present or absent, as reported. \c IF-PWR-002. Distinct from battery telemetry,
     /// which stays in QGroundControl's own battery fact groups.
-    [[nodiscard]] AeroraReportedValue *batteryConfiguration() const { return _batteryConfiguration; }
+    [[nodiscard]] AeroraReportedValue* batteryConfiguration() const { return _batteryConfiguration; }
 
     /// Whether an attached tether is delivering power, as reported. \c IF-PWR-013.
     ///
@@ -228,27 +227,27 @@ public:
     ///
     /// Unknown until the vehicle says otherwise. Nothing is inferred from attachment, from a
     /// voltage reading, or from traffic stopping.
-    [[nodiscard]] AeroraReportedValue *tetherSupply() const { return _tetherSupply; }
+    [[nodiscard]] AeroraReportedValue* tetherSupply() const { return _tetherSupply; }
 
     /// \return The configuration item for \a configuration, never null.
-    [[nodiscard]] Q_INVOKABLE AeroraReportedValue *configuration(Configuration configuration) const;
+    [[nodiscard]] Q_INVOKABLE AeroraReportedValue* configuration(Configuration configuration) const;
 
     /// What the vehicle reports is in force now. \c IF-PWR-003, declared \c KindEffective.
     ///
     /// The only authoritative item in this model. Its content enumeration is \c UNKNOWN (Q-024),
     /// so the value is an opaque token.
-    [[nodiscard]] AeroraReportedValue *effectiveState() const { return _effectiveState; }
+    [[nodiscard]] AeroraReportedValue* effectiveState() const { return _effectiveState; }
 
     /// The last reported power state with its receive time. \c IF-PWR-003 and \c IF-PWR-009,
     /// declared \c KindReported, so it can never resolve to \c EFFECTIVE however stale
     /// \c effectiveState() becomes.
-    [[nodiscard]] AeroraReportedValue *reportedState() const { return _reportedState; }
+    [[nodiscard]] AeroraReportedValue* reportedState() const { return _reportedState; }
 
     /// A source transition **the vehicle reported**. \c IF-PWR-004, content \c CONTRACT-ONLY.
     ///
     /// Populated only by \c recordReport() on this item. Nothing derives it; see the class note on
     /// why no transition is inferred.
-    [[nodiscard]] AeroraReportedValue *sourceTransition() const { return _sourceTransition; }
+    [[nodiscard]] AeroraReportedValue* sourceTransition() const { return _sourceTransition; }
 
     /// A reported power-system fault. \c IF-PWR-007.
     ///
@@ -259,18 +258,18 @@ public:
     /// No value of this item reaches a command. A reported power fault produces no land, no
     /// return-to-launch, no disarm, no mode change and no source change
     /// (18-error-degradation-model.md records "none" in the authority column).
-    [[nodiscard]] AeroraReportedValue *fault() const { return _fault; }
+    [[nodiscard]] AeroraReportedValue* fault() const { return _fault; }
 
     /// A reported watchdog event. \c IF-PWR-011, and a separate item rather than a value of
     /// \c fault() or \c reportedState(). Carries no relationship to either — see
     /// \c kWatchdogToPowerRelationshipEvidenced.
-    [[nodiscard]] AeroraReportedValue *watchdogEvent() const { return _watchdogEvent; }
+    [[nodiscard]] AeroraReportedValue* watchdogEvent() const { return _watchdogEvent; }
 
     /// Every item this model owns, in declaration order.
-    [[nodiscard]] QList<AeroraReportedValue *> reportedValues() const { return _reportedValues; }
+    [[nodiscard]] QList<AeroraReportedValue*> reportedValues() const { return _reportedValues; }
 
     /// \return The item with the given id, or nullptr when this model has none.
-    [[nodiscard]] Q_INVOKABLE AeroraReportedValue *reportedValue(const QString &itemId) const;
+    [[nodiscard]] Q_INVOKABLE AeroraReportedValue* reportedValue(const QString& itemId) const;
 
     /// Whether an Aerora power surface may be presented beyond the standard battery model.
     /// \c IF-PWR-012.
@@ -310,7 +309,7 @@ private slots:
     void _onCapabilityReportsChanged();
 
 private:
-    AeroraReportedValue *_addReportedValue(const QString &itemId, AeroraTelemetryState::Kind declaredKind);
+    AeroraReportedValue* _addReportedValue(const QString& itemId, AeroraTelemetryState::Kind declaredKind);
 
     void _recomputeExtendedSurfacePermitted();
 
@@ -320,17 +319,17 @@ private:
     // Created in the constructor body so that _reportedValues and _itemIdToValueMap are already
     // constructed when _addReportedValue() populates them. Each is parented to this model and
     // never replaced, so the accessors are CONSTANT from QML's point of view.
-    AeroraReportedValue *_tetherConfiguration = nullptr;
-    AeroraReportedValue *_tetherSupply = nullptr;
-    AeroraReportedValue *_batteryConfiguration = nullptr;
-    AeroraReportedValue *_effectiveState = nullptr;
-    AeroraReportedValue *_reportedState = nullptr;
-    AeroraReportedValue *_sourceTransition = nullptr;
-    AeroraReportedValue *_fault = nullptr;
-    AeroraReportedValue *_watchdogEvent = nullptr;
+    AeroraReportedValue* _tetherConfiguration = nullptr;
+    AeroraReportedValue* _tetherSupply = nullptr;
+    AeroraReportedValue* _batteryConfiguration = nullptr;
+    AeroraReportedValue* _effectiveState = nullptr;
+    AeroraReportedValue* _reportedState = nullptr;
+    AeroraReportedValue* _sourceTransition = nullptr;
+    AeroraReportedValue* _fault = nullptr;
+    AeroraReportedValue* _watchdogEvent = nullptr;
 
-    QList<AeroraReportedValue *> _reportedValues;
-    QMap<QString, AeroraReportedValue *> _itemIdToValueMap;
+    QList<AeroraReportedValue*> _reportedValues;
+    QMap<QString, AeroraReportedValue*> _itemIdToValueMap;
 
     bool _extendedSurfacePermitted = false;
 };
