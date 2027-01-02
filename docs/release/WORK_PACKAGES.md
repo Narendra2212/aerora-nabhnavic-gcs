@@ -97,3 +97,9 @@ cannot provide flight authorization.
 - [ ] Record final release decisions against the exact candidate in [evidence.json](evidence.json).
 
 Exit evidence - approved release package, operational handover and retained test records.
+
+## PR #14 merge record
+
+- [PR #14](https://github.com/Narendra2212/aerora-nabhnavic-gcs/pull/14) merged into `aerora/phase7-product-completion` as `d01ea38894cd633668e86b56419f1e8f8068c2c3`.
+- The PR head `445fc0ea03de9e03365a12d2f1633aae8de497d9` passed [pre-commit](https://github.com/Narendra2212/aerora-nabhnavic-gcs/actions/runs/53277594197), [Aerora Linux](https://github.com/Narendra2212/aerora-nabhnavic-gcs/actions/runs/53277594236) and [Aerora Windows](https://github.com/Narendra2212/aerora-nabhnavic-gcs/actions/runs/53277594184). These results apply to the PR head.
+- A release candidate and configuration remain unassigned. Candidate-specific verification, operator acceptance and independent safety acceptance remain pending.
