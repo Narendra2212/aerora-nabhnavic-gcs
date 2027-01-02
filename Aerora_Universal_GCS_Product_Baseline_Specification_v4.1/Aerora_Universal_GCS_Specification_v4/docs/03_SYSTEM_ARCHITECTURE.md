@@ -99,6 +99,7 @@ The GCS must show **effective authority** rather than assuming that the operator
 The first product shall support two physical painting configurations:
 
 ### Tethered painting configuration
+
 ```text
 Ground power: 800 V
       |
@@ -119,6 +120,7 @@ Onboard paint tank: DETACHED
 ```
 
 ### Battery painting configuration
+
 ```text
 Onboard battery
       |
@@ -135,9 +137,8 @@ The battery configuration is intended to support complex/remote areas where teth
 
 The exact 800 V input electrical form (AC/DC), converter topology/rating, isolation, protection, grounding, connectorization and tether transition behavior remain open until the power subsystem is frozen.
 
-
 ## Product baseline cross-reference
 
 This document shall be interpreted against `docs/46_PRODUCT_BASELINE_ANALYSIS.md`, which records the uploaded FC schematic, PCB and Simulink evidence. Where the uploaded firmware model contains a `PLACEHOLDER`, `PENDING`, or `NOT YET INTEGRATED` statement, this specification treats the item as unresolved engineering work rather than a verified capability.
 
-> **Owner correction (2026-12-31):** Current design uses an 800 V DC ground supply, converted onboard to approximately 48–50 V. Battery is 14S4P, 20 Ah. The tether carries power only; aircraft telemetry/commands use SX1262 LoRa at 865–867 MHz and the pilot's RC link is direct and separate. No Wi-Fi is present on the flight controller. Signed/historical artifacts are not rewritten; see [owner alignment proposal](../../../../.kiro/specs/05-product-completion/17-owner-aircraft-gcs-alignment-proposal.md) for correction handling and approval requirements.
+> **Owner correction (2026-12-31):** Current design uses an 800 V DC ground supply, converted onboard to approximately 48–50 V. Battery is 14S4P, 20 Ah. The tether carries power only; aircraft telemetry/commands use SX1262 LoRa at 865–867 MHz and the pilot's RC link is direct and separate. No Wi-Fi is present on the flight controller. Signed/historical artifacts are not rewritten; see [owner alignment proposal](https://github.com/Narendra2212/aerora-nabhnavic-gcs/blob/aerora/phase7-product-completion/.kiro/specs/05-product-completion/17-owner-aircraft-gcs-alignment-proposal.md) for correction handling and approval requirements.

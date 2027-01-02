@@ -3,6 +3,7 @@
 ## Safety architecture
 
 Safety is distributed:
+
 - flight controller local safety
 - payload local safety
 - communication safety
@@ -31,6 +32,7 @@ Safety is distributed:
 ## For every hazard
 
 Document:
+
 1. detection
 2. classification
 3. immediate safe state
@@ -48,6 +50,7 @@ Exact flight responses such as RTL, LAND, HOLD or other behavior must be defined
 The uploaded model already contains multiple safety mechanisms and also explicitly identifies unfinished placeholders. The specification shall treat these as design inputs, not proof of completion.
 
 Important observed paths:
+
 - watchdog fault into disarm logic
 - watchdog fault directly into payload E-stop
 - manual-dominant autonomy blending concept
@@ -68,9 +71,8 @@ Final vehicle failsafe behavior is intentionally **deferred**. The next authorit
 
 The tethered configuration introduces a 800 V ground power source and an onboard conversion stage to 48 V. The GCS shall not be treated as the safety controller for high-voltage isolation, converter protection, grounding, connector interlock or tether electrical fault protection. Those functions belong to the electrical/power-system design and its local protection mechanisms. The GCS may display validated power-system status and faults.
 
-
 ## Product baseline cross-reference
 
 This document shall be interpreted against `docs/46_PRODUCT_BASELINE_ANALYSIS.md`, which records the uploaded FC schematic, PCB and Simulink evidence. Where the uploaded firmware model contains a `PLACEHOLDER`, `PENDING`, or `NOT YET INTEGRATED` statement, this specification treats the item as unresolved engineering work rather than a verified capability.
 
-> **Owner correction (2026-12-31):** Current design uses an 800 V DC ground supply, converted onboard to approximately 48–50 V. Battery is 14S4P, 20 Ah. The tether carries power only; aircraft telemetry/commands use SX1262 LoRa at 865–867 MHz and the pilot's RC link is direct and separate. No Wi-Fi is present on the flight controller. Signed/historical artifacts are not rewritten; see [owner alignment proposal](../../../../.kiro/specs/05-product-completion/17-owner-aircraft-gcs-alignment-proposal.md) for correction handling and approval requirements.
+> **Owner correction (2026-12-31):** Current design uses an 800 V DC ground supply, converted onboard to approximately 48–50 V. Battery is 14S4P, 20 Ah. The tether carries power only; aircraft telemetry/commands use SX1262 LoRa at 865–867 MHz and the pilot's RC link is direct and separate. No Wi-Fi is present on the flight controller. Signed/historical artifacts are not rewritten; see [owner alignment proposal](https://github.com/Narendra2212/aerora-nabhnavic-gcs/blob/aerora/phase7-product-completion/.kiro/specs/05-product-completion/17-owner-aircraft-gcs-alignment-proposal.md) for correction handling and approval requirements.

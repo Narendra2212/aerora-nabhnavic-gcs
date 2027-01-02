@@ -5,6 +5,7 @@ This package is the product-specific specification baseline for Aerora Universal
 ## Product baseline
 
 Aerora's current target is a hexacopter with:
+
 - dual power architecture: 800 V ground tether power converted onboard to a approximately 48–50 V aircraft bus in tethered operation + onboard battery for battery operation and complex-area access
 - tethered painting configuration: ground paint supply through tether hose; onboard paint tank detached
 - battery painting configuration: onboard battery power + onboard paint tank attached
@@ -21,14 +22,16 @@ Aerora's current target is a hexacopter with:
 
 ### Power and painting configurations
 
-**Tethered painting mode**
+### Tethered painting mode
+
 - Ground system supplies 800 V through the tether power cable.
 - The aircraft contains the onboard conversion stage that converts the tether input to the aircraft 48 V power domain.
 - Paint is supplied from the ground through the tether paint hose.
 - The onboard paint tank is detached in this configuration.
 - The tether power cable and tether paint hose are attached as the tethered operating set.
 
-**Battery painting mode**
+### Battery painting mode
+
 - The onboard battery is the aircraft power source.
 - The aircraft carries the onboard paint tank.
 - This configuration is intended for complex/remote areas where tethered operation is unsuitable.
@@ -51,4 +54,4 @@ The uploaded Simulink model contains explicit placeholders and pending integrati
 
 Run `.kiro/specs/00-qgc-baseline-analysis` against the exact QGC checkout. Then review the resulting QGC baseline together with this product baseline before creating the first implementation Spec.
 
-> **Owner correction (2026-12-31):** Current design uses an 800 V DC ground supply, converted onboard to approximately 48–50 V. Battery is 14S4P, 20 Ah. The tether carries power only; aircraft telemetry/commands use SX1262 LoRa at 865–867 MHz and the pilot's RC link is direct and separate. No Wi-Fi is present on the flight controller. Signed/historical artifacts are not rewritten; see [owner alignment proposal](../../../../.kiro/specs/05-product-completion/17-owner-aircraft-gcs-alignment-proposal.md) for correction handling and approval requirements.
+> **Owner correction (2026-12-31):** Current design uses an 800 V DC ground supply, converted onboard to approximately 48–50 V. Battery is 14S4P, 20 Ah. The tether carries power only; aircraft telemetry/commands use SX1262 LoRa at 865–867 MHz and the pilot's RC link is direct and separate. No Wi-Fi is present on the flight controller. Signed/historical artifacts are not rewritten; see [owner alignment proposal](https://github.com/Narendra2212/aerora-nabhnavic-gcs/blob/aerora/phase7-product-completion/.kiro/specs/05-product-completion/17-owner-aircraft-gcs-alignment-proposal.md) for correction handling and approval requirements.
