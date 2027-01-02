@@ -3,6 +3,7 @@
 This tracker follows the [Phase 7 specifications](https://github.com/Narendra2212/aerora-nabhnavic-gcs/blob/bbd20abaf28ada1be70db3282f74b800c26d56a9/.kiro/specs/05-product-completion/00-README.md).
 Use the existing requirement IDs and decision register for feature-level details.
 The owners below are functions awaiting named assignments.
+Use the [candidate acceptance record](CANDIDATE_ACCEPTANCE.md) to collect review evidence and decisions.
 
 ## 1. Establish the baseline
 
