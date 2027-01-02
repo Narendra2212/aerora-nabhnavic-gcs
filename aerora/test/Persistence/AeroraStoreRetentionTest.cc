@@ -483,4 +483,43 @@ void AeroraStoreRetentionTest::_aSizePruneRemovesOldestEventsFirst()
     QCOMPARE(query.value(0).toLongLong(), oldest + deleted);
 }
 
+void AeroraStoreRetentionTest::_pruneEventsKeepsTheCutoffAndIsIdempotent()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString path = dir.filePath(QStringLiteral("aerora.db"));
+
+    AeroraLocalStore store;
+    QVERIFY(store.open(path, false).opened);
+
+    const qint64 cutoff = 1700000000000LL;
+    {
+        QGCSqlHelper::ScopedConnection seed(path);
+        QVERIFY(seed.isValid());
+        QSqlDatabase db = seed.database();
+        QVERIFY(seedSession(db, 1));
+        for (qint64 timestamp : {cutoff - 1, cutoff, cutoff + 1}) {
+            const qint64 eventId = seedEvent(db, 1, timestamp);
+            QVERIFY(eventId > 0);
+            QVERIFY(seedEventValue(db, eventId, QStringLiteral("sample")));
+        }
+        QVERIFY(seedWriteFailure(db, 1, cutoff - 1));
+        QVERIFY(seedWriteFailure(db, 1, cutoff));
+        QVERIFY(seedWriteFailure(db, 1, cutoff + 1));
+    }
+
+    AeroraStoreRetention retention(store);
+    QVERIFY(retention.open());
+    QCOMPARE(retention.pruneEventsOlderThan(cutoff), 1);
+    QCOMPARE(retention.pruneWriteFailuresOlderThan(cutoff), 1);
+    QCOMPARE(rowCount(path, QStringLiteral("Events")), 2);
+    QCOMPARE(rowCount(path, QStringLiteral("EventValues")), 2);
+    QCOMPARE(rowCount(path, QStringLiteral("WriteFailures")), 2);
+
+    QCOMPARE(retention.pruneEventsOlderThan(cutoff), 0);
+    QCOMPARE(retention.pruneWriteFailuresOlderThan(cutoff), 0);
+    QCOMPARE(rowCount(path, QStringLiteral("Events")), 2);
+    QCOMPARE(rowCount(path, QStringLiteral("WriteFailures")), 2);
+}
+
 UT_REGISTER_TEST(AeroraStoreRetentionTest, TestLabel::Unit)
