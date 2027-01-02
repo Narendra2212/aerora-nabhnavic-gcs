@@ -1,7 +1,11 @@
 #pragma once
 
 
-> **Owner correction (2026-12-31; current design truth):** Ground tether supply is 800 V DC, converted onboard to approximately 48–50 V. Any 480 V statement in a signed or historical record remains unchanged as historical evidence and is superseded for current design by this correction. The tether carries power only; no communication runs through it. The flight controller must display only aircraft-reported values and must not imply that it senses the 800 V domain unless an actual telemetry producer is defined and verified.
+// **Owner correction (2026-12-31; current design truth):** Ground tether supply is 800 V DC, converted onboard to
+// approximately 48–50 V. Any 480 V statement in a signed or historical record remains unchanged as historical
+// evidence and is superseded for current design by this correction. The tether carries power only; no
+// communication runs through it. The flight controller must display only aircraft-reported values and must not
+// imply that it senses the 800 V domain unless an actual telemetry producer is defined and verified.
 
 #include <QtCore/QList>
 #include <QtCore/QLoggingCategory>
