@@ -47,6 +47,7 @@ class AeroraStoreRetentionTest : public UnitTest
 
 private slots:
     void _pruneEventsRemovesOldAndCascadesValues();
+    void _pruneEventsKeepsTheCutoffAndIsIdempotent();
     void _pruneEventsSpansMultipleBatches();
     void _pruneWriteFailuresRemovesOldRows();
     void _pruneEmptySessionsKeepsReferencedAndActive();
